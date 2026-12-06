@@ -1,0 +1,145 @@
+# 儀表板（web/）
+
+這個資料夾是一個網站。它讀 repo 根目錄的 `data/*.csv`，把模擬交易的紀錄畫成四頁：總覽、訊號、決定紀錄、規則說明。
+
+網站沒有資料庫，也沒有 API。每次 build 的時候讀一次 CSV，產生固定的 HTML。資料要更新，就重新 build 一次。
+
+## 啟動
+
+需要 Node.js 22 以上和 pnpm。
+
+```bash
+cd web
+pnpm install
+pnpm dev
+```
+
+打開 http://localhost:3000 。改任何檔案，瀏覽器會自動更新。
+
+模擬帳戶剛開始的時候帳本是空的，圖上沒有東西可以看。用下面的指令改讀示範資料：
+
+```bash
+DATA_DIR=fixtures/demo pnpm dev         # 五個月，四次放量，有買有賣
+DATA_DIR=fixtures/first-days pnpm dev   # 帳戶才開始兩天
+```
+
+讀示範資料時，每一頁上方會有一條黃色的提示。示範資料是假的價格。`fixtures/make_fixtures.py` 用真正的 Python 策略程式跑出這些檔案，所以欄位和格式跟真的 CSV 一樣。
+
+## 檢查
+
+送出修改之前跑這四項。GitHub Actions（`.github/workflows/web.yml`）在 `web/` 有變動時也跑同樣四項。
+
+| 指令 | 檢查什麼 |
+|---|---|
+| `pnpm lint` | Biome 檢查寫法和排版。`pnpm format` 會自動修正能修的部分 |
+| `pnpm typecheck` | TypeScript 檢查型別，不產生檔案 |
+| `pnpm test` | Vitest 跑 `lib/*.test.ts` |
+| `pnpm build` | Next.js 真的把四頁產生出來。CSV 格式壞掉會在這一步失敗 |
+
+`pnpm check` 會依序跑完四項。
+
+## 資料怎麼從 CSV 走到畫面
+
+以總覽頁的資產曲線為例，資料經過五個步驟。
+
+1. **讀檔。** `lib/load.ts` 的 `loadData()` 用 Node.js 的 `fs` 讀三個 CSV。這段程式只在伺服器上跑，瀏覽器拿不到它。
+2. **解析。** `lib/csv.ts` 把文字變成有型別的資料。例如 `ledger.csv` 的一列變成一個 `LedgerRow`。pandas 把布林值寫成 `True` 和 `False`，把沒有動作的那格留空，這些都在這裡處理。遇到看不懂的值就丟出錯誤，並且說出是哪個檔案的第幾行。
+3. **計算。** `lib/metrics.ts` 算出報酬、drawdown、和一直持有的差距、成交量倍數。這些函式只接收資料、回傳結果，不讀檔也不碰畫面，所以可以單獨測試。
+4. **組成圖表的描述。** `components/charts/account-chart.tsx` 把帳本轉成 `ChartSeries[]`：每條線叫什麼、用哪個顏色、有哪些點。這個元件也在伺服器上跑。
+5. **畫出來。** `components/charts/time-chart.tsx` 開頭有 `"use client"`，所以它在瀏覽器裡跑。它收到上一步的描述，呼叫 lightweight-charts 畫在 canvas 上。
+
+前四步在 build 時就做完了。瀏覽器只下載結果和第五步的程式。
+
+### 伺服器元件和客戶端元件
+
+Next.js 的元件預設在伺服器上跑，可以讀檔，但不能回應點擊，也不能用 `useState`。檔案開頭寫 `"use client"` 的元件才會送到瀏覽器。這個專案只有四個客戶端元件：
+
+- `components/charts/time-chart.tsx`：圖表要用到瀏覽器的 canvas。
+- `components/theme-toggle.tsx`：要回應點擊。
+- `components/theme-provider.tsx`：要讀寫瀏覽器的 localStorage。
+- `components/nav-links.tsx`：要知道目前的網址，才能標出現在是哪一頁。
+
+伺服器元件傳給客戶端元件的東西只能是單純的資料，不能是函式。所以圖表的數字格式用名字傳（`"money"`、`"percent"`），客戶端元件再依名字到 `lib/format.ts` 找對應的函式。
+
+## 資料夾
+
+```
+web/
+├── app/                    每個資料夾是一個網址
+│   ├── layout.tsx          所有頁面共用的外框：頁首、頁尾、主題
+│   ├── globals.css         顏色和字型。深色和淺色各一組
+│   ├── page.tsx            /           總覽
+│   ├── signals/page.tsx    /signals    訊號
+│   ├── decisions/page.tsx  /decisions  決定紀錄
+│   └── rules/page.tsx      /rules      規則說明
+├── components/
+│   ├── charts/             time-chart 負責畫，另外兩個負責準備資料
+│   ├── ui/                 shadcn/ui 產生的元件（button、table、badge）
+│   ├── panel.tsx           有標題列的方框，以及「還沒有資料」的畫面
+│   └── stat.tsx            上方那排關鍵數字
+├── lib/                    跟畫面無關的程式，和它們的測試
+│   ├── types.ts            三種資料列的型別
+│   ├── csv.ts              文字 → 有型別的資料
+│   ├── metrics.ts          績效和訊號的計算
+│   ├── format.ts           數字怎麼寫成文字
+│   ├── load.ts             讀檔
+│   └── rule.ts             規則的數字，抄自 src/paper_trader/config.py
+└── fixtures/               示範資料和產生它的腳本
+```
+
+## 每個工具在做什麼
+
+| 工具 | 用途 |
+|---|---|
+| Next.js（App Router） | 把 `app/` 裡的檔案變成網頁，決定哪些程式在伺服器跑、哪些在瀏覽器跑 |
+| React | 用元件描述畫面。元件是一個回傳畫面的函式 |
+| TypeScript（strict） | 在執行之前找出型別錯誤，例如把可能是 `null` 的值拿去做計算 |
+| Tailwind CSS v4 | 用 class 名稱寫樣式，例如 `px-3` 是左右留白。顏色定義在 `globals.css` |
+| shadcn/ui | 把元件的原始碼複製到 `components/ui/`。它不是安裝後看不到內容的套件，可以直接改 |
+| lightweight-charts | TradingView 開源的金融圖表函式庫。圖表左下角的標誌是它的授權要求 |
+| next-themes | 切換深色和淺色，並記住選擇 |
+| Biome | 一個工具同時做 lint 和排版 |
+| Vitest | 跑測試 |
+| pnpm | 安裝套件。`pnpm-lock.yaml` 記錄每個套件的確切版本 |
+
+## 帳本是空的時候
+
+每個元件都處理三種情況。
+
+- **沒有資料。** `summarize()` 回傳 `null`，關鍵數字顯示「—」，圖表的位置說明帳戶哪一天開始。真實資料在 2026-12-07 之前就是這個狀態。
+- **只有幾筆。** 一個點畫不出線，所以少於 8 個點時，圖表在每個點上加圓點。少於 5 天時，圖表下方會多一行說明。
+- **成交量倍數還算不出來。** 倍數需要前 20 個交易日的成交量。不足的那幾天是 `null`，圖上不畫，表格顯示「—」。
+
+## 兩個要知道的重複
+
+`lib/rule.ts` 的數字和 `lib/metrics.ts` 的 `volumeSignals()` 都是照 Python 程式抄的，因為網頁沒辦法直接呼叫 Python。每天實際執行、寫下決定的是 Python。如果你改了 `src/paper_trader/config.py`，也要改 `lib/rule.ts`。
+
+`lib/metrics.test.ts` 裡有一個測試，拿 Python 寫下的 111 筆倍數和網頁算的逐筆比對，兩邊不一致就會失敗。
+
+Python 會調整股票分割之前的成交量（0050 在 2025-06-18 一股拆四股）。網頁沒有做這件事，因為價量檔從 2026-09 開始，用不到。
+
+## 顏色
+
+漲用紅色、跌用綠色，這是台股的習慣。要改成綠漲紅跌，把 `app/globals.css` 裡 `--chart-up` 和 `--chart-down` 的值對調，深色和淺色各一處。
+
+圖表用的顏色寫成 hex（`#f0616d`），其他顏色用 `oklch()`。原因是 lightweight-charts 畫在 canvas 上，看不懂 `oklch()`。
+
+## 和 midterm-frequency-trading-system 的差別
+
+那個專案是同一位作者之前寫的 Next.js + shadcn 交易系統前端。新版沿用了它的幾個做法：`app/` 放頁面、`components/` 依用途分資料夾、關鍵數字用等寬數字並依正負上色、深淺色切換用 next-themes。
+
+| | 舊版 | 新版 | 原因 |
+|---|---|---|---|
+| 資料來源 | 假資料直接寫在圖表元件裡 | 元件只收 props，資料從 CSV 來 | 同一個元件才能畫真實資料、示範資料和空資料 |
+| 圖表元件 | 四個圖表都是 `"use client"`，各自包含資料、設定和畫法 | 一個客戶端元件負責畫，伺服器元件準備資料 | 送到瀏覽器的程式比較少，圖表函式庫的用法只出現在一個檔案 |
+| 圖表函式庫 | recharts | lightweight-charts | 它是為價格時間序列做的，內建上下兩格共用時間軸、十字游標和買賣標記 |
+| 導覽 | 寬 256px 的側欄，六頁裡有幾頁是空的 | 高 44px 的頂列，四頁都有內容 | 把寬度留給圖表。空的頁面不放 |
+| 版面元件 | shadcn 的 `Card`，圓角和留白都大 | 自己寫的 `Panel`，細邊框、小標題列 | 同一個畫面要放更多數字 |
+| 主題切換 | 下拉選單，三個選項 | 一個按鈕，兩個狀態 | 少裝一個下拉選單元件 |
+| 空資料 | 顯示 `$0.00` 或佔位文字 | 顯示「—」並說明什麼時候會有資料 | `0` 和「還沒有」是兩件事 |
+| 數字格式 | 每個元件自己 `toFixed` | 集中在 `lib/format.ts` | 同一種數字在每一頁長得一樣 |
+| 檢查 | ESLint，沒有測試 | Biome、tsc、Vitest、build，CI 自動跑 | 計算錯了要能在看到畫面之前發現 |
+
+## 部署
+
+這個專案還沒有部署。部署時要注意一件事：網站讀的是 `web/` 外面的 `../data`，所以部署平台要能拿到整個 repo，不能只拿 `web/`。
