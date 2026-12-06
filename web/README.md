@@ -1,6 +1,11 @@
 # 儀表板（web/）
 
-這個資料夾是一個網站。它讀 repo 根目錄的 `data/*.csv`，把模擬交易的紀錄畫成四頁：總覽、訊號、決定紀錄、規則說明。
+這個資料夾是一個網站，站名是「台股策略模擬」。它讀 repo 根目錄的 `data/*.csv`，把模擬交易的紀錄畫出來。
+
+- **總覽**（`/`）：所有策略加起來的數字，以及每個策略一張卡片。
+- **每個策略四頁**（`/strategies/<id>/…`）：概況、訊號、決定紀錄、規則說明。
+
+現在只有一個策略（0050 量能規則）。站名寫在 `lib/site.ts`，策略清單寫在 `lib/strategies.ts`。
 
 網站沒有資料庫，也沒有 API。每次 build 的時候讀一次 CSV，產生固定的 HTML。資料要更新，就重新 build 一次。
 
@@ -34,15 +39,15 @@ DATA_DIR=fixtures/first-days pnpm dev   # 帳戶才開始兩天
 | `pnpm lint` | Biome 檢查寫法和排版。`pnpm format` 會自動修正能修的部分 |
 | `pnpm typecheck` | TypeScript 檢查型別，不產生檔案 |
 | `pnpm test` | Vitest 跑 `lib/*.test.ts` |
-| `pnpm build` | Next.js 真的把四頁產生出來。CSV 格式壞掉會在這一步失敗 |
+| `pnpm build` | Next.js 真的把每一頁產生出來。CSV 格式壞掉會在這一步失敗 |
 
 `pnpm check` 會依序跑完四項。
 
 ## 資料怎麼從 CSV 走到畫面
 
-以總覽頁的資產曲線為例，資料經過五個步驟。
+以策略概況頁的資產曲線為例，資料經過五個步驟。
 
-1. **讀檔。** `lib/load.ts` 的 `loadData()` 用 Node.js 的 `fs` 讀三個 CSV。這段程式只在伺服器上跑，瀏覽器拿不到它。
+1. **讀檔。** `lib/load.ts` 的 `loadData(strategy)` 用 Node.js 的 `fs` 讀這個策略的三個 CSV。這段程式只在伺服器上跑，瀏覽器拿不到它。
 2. **解析。** `lib/csv.ts` 把文字變成有型別的資料。例如 `ledger.csv` 的一列變成一個 `LedgerRow`。pandas 把布林值寫成 `True` 和 `False`，把沒有動作的那格留空，這些都在這裡處理。遇到看不懂的值就丟出錯誤，並且說出是哪個檔案的第幾行。
 3. **計算。** `lib/metrics.ts` 算出報酬、drawdown、和一直持有的差距、成交量倍數。這些函式只接收資料、回傳結果，不讀檔也不碰畫面，所以可以單獨測試。
 4. **組成圖表的描述。** `components/charts/account-chart.tsx` 把帳本轉成 `ChartSeries[]`：每條線叫什麼、用哪個顏色、有哪些點。這個元件也在伺服器上跑。
@@ -57,7 +62,7 @@ Next.js 的元件預設在伺服器上跑，可以讀檔，但不能回應點擊
 - `components/charts/time-chart.tsx`：圖表要用到瀏覽器的 canvas。
 - `components/theme-toggle.tsx`：要回應點擊。
 - `components/theme-provider.tsx`：要讀寫瀏覽器的 localStorage。
-- `components/nav-links.tsx`：要知道目前的網址，才能標出現在是哪一頁。
+- `components/nav-links.tsx`：要知道目前的網址，才能標出現在是哪一頁。頂列和策略頁的分頁都用它。
 
 伺服器元件傳給客戶端元件的東西只能是單純的資料，不能是函式。所以圖表的數字格式用名字傳（`"money"`、`"percent"`），客戶端元件再依名字到 `lib/format.ts` 找對應的函式。
 
@@ -68,12 +73,16 @@ web/
 ├── app/                    每個資料夾是一個網址
 │   ├── layout.tsx          所有頁面共用的外框：頁首、頁尾、主題
 │   ├── globals.css         顏色和字型。深色和淺色各一組
-│   ├── page.tsx            /           總覽
-│   ├── signals/page.tsx    /signals    訊號
-│   ├── decisions/page.tsx  /decisions  決定紀錄
-│   └── rules/page.tsx      /rules      規則說明
+│   ├── page.tsx            /                    總覽：所有策略
+│   ├── not-found.tsx       網址不存在時的畫面
+│   └── strategies/[id]/    [id] 是策略的代號，例如 0050-volume
+│       ├── layout.tsx      策略名稱和四個分頁。決定要產生哪些策略的頁面
+│       ├── page.tsx        /strategies/<id>            概況
+│       ├── signals/        /strategies/<id>/signals    訊號
+│       ├── decisions/      /strategies/<id>/decisions  決定紀錄
+│       └── rules/          /strategies/<id>/rules      規則說明
 ├── components/
-│   ├── charts/             time-chart 負責畫，另外兩個負責準備資料
+│   ├── charts/             time-chart 負責畫，另外三個負責準備資料
 │   ├── ui/                 shadcn/ui 產生的元件（button、table、badge）
 │   ├── panel.tsx           有標題列的方框，以及「還沒有資料」的畫面
 │   └── stat.tsx            上方那排關鍵數字
@@ -83,7 +92,9 @@ web/
 │   ├── metrics.ts          績效和訊號的計算
 │   ├── format.ts           數字怎麼寫成文字
 │   ├── load.ts             讀檔
-│   └── rule.ts             規則的數字，抄自 src/paper_trader/config.py
+│   ├── site.ts             站名和說明文字
+│   ├── strategies.ts       策略清單。總覽和網址都從這裡來
+│   └── rule.ts             0050 量能規則的數字，抄自 src/paper_trader/config.py
 └── fixtures/               示範資料和產生它的腳本
 ```
 
@@ -101,6 +112,16 @@ web/
 | Biome | 一個工具同時做 lint 和排版 |
 | Vitest | 跑測試 |
 | pnpm | 安裝套件。`pnpm-lock.yaml` 記錄每個套件的確切版本 |
+
+## 新增一個策略
+
+1. 讓 Python 把新策略的三個 CSV 寫到 `data/<資料夾>/`（`prices_<代號>.csv`、`decisions.csv`、`ledger.csv`）。
+2. 在 `lib/strategies.ts` 的 `STRATEGIES` 加一筆：`id`（出現在網址）、`name`、`summary`、`folder`（上一步的資料夾名稱）、`rule`。
+3. 重新 build。總覽會多一張卡片，頂列會多一個連結，`/strategies/<id>` 底下的頁面也會產生。
+
+總覽和概況頁只讀 `ledger.csv`，任何策略都能用。**訊號、決定紀錄、規則說明三頁目前是照量能規則寫的**：它們畫成交量倍數，文字也在講這條規則。新策略如果不是量能規則，這三頁要另外寫，並在 `layout.tsx` 依策略決定顯示哪些分頁。
+
+`DATA_DIR` 換掉的是整個 `data/` 資料夾，所以示範資料目前也只有一個策略。
 
 ## 帳本是空的時候
 
@@ -128,14 +149,15 @@ Python 會調整股票分割之前的成交量（0050 在 2025-06-18 一股拆�
 
 ## 和 midterm-frequency-trading-system 的差別
 
-那個專案是同一位作者之前寫的 Next.js + shadcn 交易系統前端。新版沿用了它的幾個做法：`app/` 放頁面、`components/` 依用途分資料夾、數字用等寬數字並依正負上色、深淺色切換用 next-themes。
+那個專案是同一位作者之前寫的 Next.js + shadcn 交易系統前端。新版沿用了它的幾個做法：總覽列出每個策略再點進細節（`/strategies/[id]`）、`app/` 放頁面、`components/` 依用途分資料夾、數字用等寬數字並依正負上色、深淺色切換用 next-themes。
 
 | | 舊版 | 新版 | 原因 |
 |---|---|---|---|
 | 資料來源 | 假資料直接寫在圖表元件裡 | 元件只收 props，資料從 CSV 來 | 同一個元件才能畫真實資料、示範資料和空資料 |
 | 圖表元件 | 四個圖表都是 `"use client"`，各自包含資料、設定和畫法 | 一個客戶端元件負責畫，伺服器元件準備資料 | 送到瀏覽器的程式比較少，圖表函式庫的用法只出現在一個檔案 |
 | 圖表函式庫 | recharts | lightweight-charts | 它是為價格時間序列做的，內建上下兩格共用時間軸、十字游標和買賣標記 |
-| 導覽 | 寬 256px 的側欄，六頁裡有幾頁是空的 | 高 56px 的頂列，四頁都有內容 | 把寬度留給圖表。空的頁面不放 |
+| 導覽 | 寬 256px 的側欄，六頁裡有幾頁是空的 | 高 56px 的頂列，每一頁都有內容 | 把寬度留給圖表。空的頁面不放 |
+| 策略 | 總覽、策略清單、策略細節三層，資料是寫死的兩個假策略 | 總覽直接列出每個策略的卡片，點進去是該策略的四頁 | 策略不多，清單和總覽合成一頁就夠 |
 | 版面元件 | shadcn 的 `Card`，標題和內容都有大留白 | 自己寫的 `Panel`，16px 圓角、1px 邊框、高 48px 的標題列，內容貼齊邊框 | 表格和圖表可以用滿方框的寬度 |
 | 主題切換 | 下拉選單，三個選項 | 一個按鈕，兩個狀態 | 少裝一個下拉選單元件 |
 | 空資料 | 顯示 `$0.00` 或佔位文字 | 顯示「—」並說明什麼時候會有資料 | `0` 和「還沒有」是兩件事 |

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Panel } from "@/components/panel";
 import {
@@ -10,14 +11,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatMoney } from "@/lib/format";
-import { RULE } from "@/lib/rule";
+import { findStrategy } from "@/lib/strategies";
 
 export const metadata: Metadata = { title: "規則說明" };
 
 const percent = (rate: number, digits: number) =>
   `${(rate * 100).toFixed(digits)}%`;
 
-export default function RulesPage() {
+type Props = { params: Promise<{ id: string }> };
+
+export default async function RulesPage({ params }: Props) {
+  const strategy = findStrategy((await params).id);
+  if (strategy === undefined) notFound();
+  const RULE = strategy.rule;
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Panel title="規則">

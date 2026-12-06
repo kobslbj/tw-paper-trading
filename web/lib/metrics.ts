@@ -92,3 +92,44 @@ export function summarize(
     cash: last.cash,
   };
 }
+
+/** The numbers in the tiles at the top of the overview page: every strategy added up. */
+export type PortfolioSummary = {
+  strategies: number;
+  /** How many have at least one ledger row. */
+  started: number;
+  initialCash: number;
+  /** A strategy that has not started counts as its starting cash. */
+  equity: number;
+  totalReturn: number;
+  /** All paper accounts minus all buy-and-hold accounts, in NT$. */
+  gap: number;
+  trades: number;
+  /** The latest ledger date of any strategy. null while none has started. */
+  asOf: IsoDate | null;
+};
+
+export function summarizePortfolio(
+  accounts: { initialCash: number; summary: AccountSummary | null }[],
+): PortfolioSummary {
+  const started = accounts.flatMap((account) => account.summary ?? []);
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+  const initialCash = sum(accounts.map((account) => account.initialCash));
+  const equity = sum(
+    accounts.map((account) => account.summary?.equity ?? account.initialCash),
+  );
+  return {
+    strategies: accounts.length,
+    started: started.length,
+    initialCash,
+    equity,
+    totalReturn: initialCash === 0 ? 0 : equity / initialCash - 1,
+    gap: sum(started.map((summary) => summary.gap)),
+    trades: sum(started.map((summary) => summary.trades)),
+    asOf:
+      started
+        .map((summary) => summary.asOf)
+        .sort()
+        .at(-1) ?? null,
+  };
+}

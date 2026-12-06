@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { SignalChart } from "@/components/charts/signal-chart";
 import { EmptyState, Panel } from "@/components/panel";
 import { Stat, StatRow } from "@/components/stat";
@@ -13,12 +14,17 @@ import {
 import { formatPrice, formatRatio, formatWhole } from "@/lib/format";
 import { loadData } from "@/lib/load";
 import { volumeSignals } from "@/lib/metrics";
-import { RULE } from "@/lib/rule";
+import { findStrategy } from "@/lib/strategies";
 
 export const metadata: Metadata = { title: "訊號" };
 
-export default function SignalsPage() {
-  const { prices } = loadData();
+type Props = { params: Promise<{ id: string }> };
+
+export default async function SignalsPage({ params }: Props) {
+  const strategy = findStrategy((await params).id);
+  if (strategy === undefined) notFound();
+  const RULE = strategy.rule;
+  const { prices } = loadData(strategy);
   const signals = volumeSignals(prices, RULE.lookback, RULE.multiple);
   const withRatio = signals.filter((day) => day.ratio !== null);
   const hits = signals.filter((day) => day.hit).reverse();
@@ -72,7 +78,7 @@ export default function SignalsPage() {
             </EmptyState>
           ) : (
             <>
-              <SignalChart signals={signals} />
+              <SignalChart signals={signals} multiple={RULE.multiple} />
               {withRatio.length === 0 && (
                 <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
                   倍數要有前 {RULE.lookback}{" "}

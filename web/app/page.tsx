@@ -1,180 +1,187 @@
-import { AccountChart } from "@/components/charts/account-chart";
-import { EmptyState, Panel } from "@/components/panel";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { ReturnChart } from "@/components/charts/return-chart";
+import { EmptyState } from "@/components/panel";
 import { Stat, StatRow, TONE_CLASS } from "@/components/stat";
+import { Badge } from "@/components/ui/badge";
 import {
   formatMoney,
   formatPercent,
-  formatPrice,
-  formatRatio,
   formatSignedMoney,
   formatWhole,
+  type Tone,
   toneOf,
 } from "@/lib/format";
 import { loadData } from "@/lib/load";
-import { summarize } from "@/lib/metrics";
-import { RULE } from "@/lib/rule";
-import type { DecisionRow } from "@/lib/types";
+import {
+  type AccountSummary,
+  summarize,
+  summarizePortfolio,
+} from "@/lib/metrics";
+import { STRATEGIES, type Strategy } from "@/lib/strategies";
+import type { LedgerRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function OverviewPage() {
-  const { ledger, decisions } = loadData();
-  const summary = summarize(ledger, RULE.initialCash);
-  const latestDecision = decisions.at(-1);
+  const accounts = STRATEGIES.map((strategy) => {
+    const { ledger } = loadData(strategy);
+    return {
+      strategy,
+      ledger,
+      initialCash: strategy.rule.initialCash,
+      summary: summarize(ledger, strategy.rule.initialCash),
+    };
+  });
+  const portfolio = summarizePortfolio(accounts);
+  const hasStarted = portfolio.started > 0;
 
   return (
     <>
       <StatRow>
         <Stat
-          label="目前資產 (NT$)"
-          value={summary && formatMoney(summary.equity)}
-          note={
-            summary
-              ? `起始 ${formatMoney(RULE.initialCash)}`
-              : `${RULE.startDate} 起算`
-          }
+          label="策略"
+          value={formatWhole(portfolio.strategies)}
+          note={`${portfolio.started} 個已經開始`}
         />
         <Stat
-          label="累計報酬"
-          value={summary && formatPercent(summary.totalReturn)}
-          tone={summary ? toneOf(summary.totalReturn) : "flat"}
+          label="合計資產 (NT$)"
+          value={formatMoney(portfolio.equity)}
+          note={`起始 ${formatMoney(portfolio.initialCash)}`}
+        />
+        <Stat
+          label="合計報酬"
+          value={hasStarted ? formatPercent(portfolio.totalReturn) : null}
+          tone={toneOf(portfolio.totalReturn)}
           note={
-            summary && `一直持有 ${formatPercent(summary.buyAndHoldReturn)}`
+            hasStarted &&
+            formatSignedMoney(portfolio.equity - portfolio.initialCash)
           }
         />
         <Stat
           label="和一直持有的差距"
-          value={summary && formatSignedMoney(summary.gap)}
-          tone={summary ? toneOf(summary.gap) : "flat"}
-          note={
-            summary &&
-            `${formatPercent(summary.gapInReturn).replace("%", "")} 個百分點`
-          }
-        />
-        <Stat
-          label="最大 drawdown"
-          value={summary && formatPercent(summary.maxDrawdown)}
-          tone={summary ? toneOf(summary.maxDrawdown) : "flat"}
-          note={summary && `${summary.days} 個交易日`}
+          value={hasStarted ? formatSignedMoney(portfolio.gap) : null}
+          tone={toneOf(portfolio.gap)}
+          note={hasStarted && "所有策略相加"}
         />
         <Stat
           label="交易次數"
-          value={summary && formatWhole(summary.trades)}
-          note={summary && "買和賣各算一次"}
+          value={hasStarted ? formatWhole(portfolio.trades) : null}
+          note={hasStarted && "買和賣各算一次"}
         />
         <Stat
-          label="空手天數比例"
-          value={
-            summary &&
-            formatPercent(summary.shareOfDaysInCash, 1).replace("+", "")
-          }
-          note={summary && (summary.shares > 0 ? "現在持有" : "現在空手")}
+          label="最近的紀錄"
+          value={portfolio.asOf}
+          note={hasStarted ? "帳本的最後一天" : "還沒有策略開始"}
         />
       </StatRow>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Panel
-          title="資產曲線和 drawdown"
-          aside={summary && <span className="num">到 {summary.asOf}</span>}
-        >
-          {summary === null ? (
-            <EmptyState title="模擬帳戶還沒開始" className="h-80">
-              帳戶從 {RULE.startDate} 之後的第一個交易日開始，起始資金 NT$
-              {formatMoney(RULE.initialCash)}
-              。那天收盤後這裡會出現第一個點，之後每個交易日多一個。
-            </EmptyState>
-          ) : (
-            <>
-              <AccountChart ledger={ledger} />
-              {summary.days < 5 && (
-                <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-                  目前只有 {summary.days}{" "}
-                  個交易日的紀錄，所以圖上是幾個點，還看不出曲線。
-                </p>
-              )}
-            </>
-          )}
-        </Panel>
-
-        <div className="flex flex-col gap-3">
-          <Panel title="下一個收盤的計畫">
-            {latestDecision ? (
-              <NextPlan decision={latestDecision} />
-            ) : (
-              <EmptyState title="還沒有決定紀錄">
-                每個交易日收盤後，程式會寫下隔天收盤要持有還是空手。
-              </EmptyState>
-            )}
-          </Panel>
-
-          <Panel title="帳戶現況">
-            {summary ? (
-              <dl className="divide-y text-sm">
-                <Row label="持有股數" value={formatWhole(summary.shares)} />
-                <Row label="現金" value={formatMoney(summary.cash)} />
-                <Row
-                  label="一直持有的資產"
-                  value={formatMoney(summary.buyAndHoldEquity)}
-                />
-                <Row label="紀錄天數" value={formatWhole(summary.days)} />
-              </dl>
-            ) : (
-              <EmptyState title="帳本是空的">
-                第一筆紀錄會在 {RULE.startDate} 之後的第一個交易日出現。
-              </EmptyState>
-            )}
-          </Panel>
-        </div>
-      </div>
+      <h1 className="mt-2 text-sm font-medium">全部策略</h1>
+      {accounts.map((account) => (
+        <StrategyCard key={account.strategy.id} {...account} />
+      ))}
     </>
   );
 }
 
-function NextPlan({ decision }: { decision: DecisionRow }) {
-  const hold = decision.holdAfterNextClose;
+function StrategyCard({
+  strategy,
+  ledger,
+  summary,
+}: {
+  strategy: Strategy;
+  ledger: LedgerRow[];
+  summary: AccountSummary | null;
+}) {
+  const href = `/strategies/${strategy.id}`;
   return (
-    <div>
-      <div className="flex items-baseline justify-between px-4 py-4">
-        <span className="text-2xl font-medium tracking-tight">
-          {hold ? "持有 0050" : "空手"}
-        </span>
-        <span className="num text-xs text-muted-foreground">
-          依 {decision.asOf} 的資料
-        </span>
+    <section className="grid overflow-hidden rounded-2xl border bg-card lg:grid-cols-[420px_minmax(0,1fr)]">
+      <div className="flex flex-col gap-4 border-b p-4 lg:border-r lg:border-b-0">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg leading-tight font-medium tracking-tight">
+              <Link href={href} className="hover:underline">
+                {strategy.name}
+              </Link>
+            </h2>
+            <StatusBadge summary={summary} />
+          </div>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {strategy.summary}
+          </p>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <Metric
+            label="目前資產"
+            value={summary && formatMoney(summary.equity)}
+          />
+          <Metric
+            label="累計報酬"
+            value={summary && formatPercent(summary.totalReturn)}
+            tone={summary ? toneOf(summary.totalReturn) : "flat"}
+          />
+          <Metric
+            label="和一直持有的差距"
+            value={summary && formatSignedMoney(summary.gap)}
+            tone={summary ? toneOf(summary.gap) : "flat"}
+          />
+          <Metric
+            label="最大 drawdown"
+            value={summary && formatPercent(summary.maxDrawdown)}
+            tone={summary ? toneOf(summary.maxDrawdown) : "flat"}
+          />
+        </dl>
+
+        <Link
+          href={href}
+          className="mt-auto inline-flex h-9 w-fit items-center gap-1.5 rounded-full border px-4 text-sm transition-colors hover:bg-foreground/8"
+        >
+          看這個策略
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
       </div>
-      <dl className="divide-y border-t text-sm">
-        <Row label="收盤價" value={formatPrice(decision.close)} />
-        <Row
-          label={`成交量倍數（門檻 ${RULE.multiple}×）`}
-          value={
-            decision.volumeRatio === null
-              ? "—"
-              : formatRatio(decision.volumeRatio)
-          }
-          className={decision.hit ? "text-signal" : undefined}
-        />
-        <Row
-          label="當天是否觸發"
-          value={decision.hit ? "觸發" : "沒有"}
-          className={decision.hit ? "text-signal" : undefined}
-        />
-      </dl>
-    </div>
+
+      {summary === null ? (
+        <EmptyState title="模擬帳戶還沒開始" className="min-h-56">
+          帳戶從 {strategy.rule.startDate} 之後的第一個交易日開始，起始資金 NT$
+          {formatMoney(strategy.rule.initialCash)}。
+        </EmptyState>
+      ) : (
+        <ReturnChart ledger={ledger} initialCash={strategy.rule.initialCash} />
+      )}
+    </section>
   );
 }
 
-function Row({
+function StatusBadge({ summary }: { summary: AccountSummary | null }) {
+  if (summary === null) return <Badge variant="outline">尚未開始</Badge>;
+  return summary.shares > 0 ? (
+    <Badge variant="secondary">持有中</Badge>
+  ) : (
+    <Badge variant="outline">空手</Badge>
+  );
+}
+
+function Metric({
   label,
   value,
-  className,
+  tone = "flat",
 }: {
   label: string;
-  value: string;
-  className?: string;
+  value: string | null;
+  tone?: Tone;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+    <div className="flex min-w-0 flex-col gap-1">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn("num", TONE_CLASS.flat, className)}>{value}</dd>
+      <dd
+        className={cn(
+          "num truncate text-lg leading-tight font-medium",
+          value === null ? "text-muted-foreground" : TONE_CLASS[tone],
+        )}
+      >
+        {value ?? "—"}
+      </dd>
     </div>
   );
 }

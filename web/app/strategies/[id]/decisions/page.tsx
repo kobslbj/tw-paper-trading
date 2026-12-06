@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { EmptyState, Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,11 +12,16 @@ import {
 } from "@/components/ui/table";
 import { formatPrice, formatRatio, formatWhole } from "@/lib/format";
 import { loadData } from "@/lib/load";
+import { findStrategy } from "@/lib/strategies";
 
 export const metadata: Metadata = { title: "決定紀錄" };
 
-export default function DecisionsPage() {
-  const { decisions } = loadData();
+type Props = { params: Promise<{ id: string }> };
+
+export default async function DecisionsPage({ params }: Props) {
+  const strategy = findStrategy((await params).id);
+  if (strategy === undefined) notFound();
+  const { decisions } = loadData(strategy);
   const newestFirst = [...decisions].reverse();
 
   return (

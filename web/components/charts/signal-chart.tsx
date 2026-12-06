@@ -1,9 +1,15 @@
 import { type ChartSeries, TimeChart } from "@/components/charts/time-chart";
 import type { SignalPoint } from "@/lib/metrics";
-import { RULE } from "@/lib/rule";
 
 /** Upper pane: closing price with an arrow on each hit. Lower pane: the volume ratio against the threshold. */
-export function SignalChart({ signals }: { signals: SignalPoint[] }) {
+export function SignalChart({
+  signals,
+  multiple,
+}: {
+  signals: SignalPoint[];
+  /** The threshold line, for example 2. */
+  multiple: number;
+}) {
   const series: ChartSeries[] = [
     {
       name: "收盤價",
@@ -37,7 +43,7 @@ export function SignalChart({ signals }: { signals: SignalPoint[] }) {
               },
             ],
       ),
-      threshold: { value: RULE.multiple, label: `${RULE.multiple}× 門檻` },
+      threshold: { value: multiple, label: `${multiple}× 門檻` },
     },
   ];
 
