@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MAX_BARS, TradeBars } from "@/components/charts/trade-bars";
 import { MetricList, MetricRow } from "@/components/metric-list";
+import { MonthHeatmap } from "@/components/month-heatmap";
 import { EmptyState, Panel } from "@/components/panel";
 import { Stat, StatRow, TONE_CLASS } from "@/components/stat";
 import { Badge } from "@/components/ui/badge";
@@ -22,9 +23,11 @@ import {
   formatWhole,
   toneOf,
 } from "@/lib/format";
+import { GLOSSARY } from "@/lib/glossary";
 import { loadData } from "@/lib/load";
 import { summarize } from "@/lib/metrics";
 import {
+  byYear,
   MIN_DAYS_TO_ANNUALIZE,
   monthlyReturns,
   riskStats,
@@ -80,12 +83,14 @@ export default async function PerformancePage({ params }: Props) {
       <StatRow>
         <Stat
           label="年化報酬"
+          explain={GLOSSARY.annualizedReturn}
           value={percent(risk.annualizedReturn)}
           tone={toneOf(risk.annualizedReturn ?? 0)}
           note={yearlyNote ?? `${risk.days} 個交易日換算`}
         />
         <Stat
           label="年化波動"
+          explain={GLOSSARY.annualizedVolatility}
           value={
             risk.annualizedVolatility === null
               ? null
@@ -95,17 +100,20 @@ export default async function PerformancePage({ params }: Props) {
         />
         <Stat
           label="Sharpe ratio"
+          explain={GLOSSARY.sharpe}
           value={decimal(risk.sharpe)}
           note={yearlyNote ?? `回測 ${formatDecimal(backtest.sharpe)}`}
         />
         <Stat
           label="最大 drawdown"
+          explain={GLOSSARY.maxDrawdown}
           value={formatPercent(risk.maxDrawdown)}
           tone={toneOf(risk.maxDrawdown)}
           note={`最長 ${risk.longestDrawdownDays} 個交易日沒創新高`}
         />
         <Stat
           label="勝率"
+          explain={GLOSSARY.winRate}
           value={trades.winRate === null ? null : unsigned(trades.winRate, 0)}
           note={
             trades.closed > 0
@@ -115,6 +123,7 @@ export default async function PerformancePage({ params }: Props) {
         />
         <Stat
           label="Profit factor"
+          explain={GLOSSARY.profitFactor}
           value={decimal(trades.profitFactor)}
           note={
             trades.profitFactor === null
@@ -202,6 +211,7 @@ export default async function PerformancePage({ params }: Props) {
             />
             <MetricRow
               label="年化報酬"
+              explain={GLOSSARY.annualizedReturn}
               value={percent(risk.annualizedReturn)}
               tone={toneOf(risk.annualizedReturn ?? 0)}
             />
@@ -220,24 +230,30 @@ export default async function PerformancePage({ params }: Props) {
 
         <Panel title="風險">
           <MetricList>
-            <MetricRow label="Sharpe ratio" value={decimal(risk.sharpe)} />
+            <MetricRow
+              label="Sharpe ratio"
+              explain={GLOSSARY.sharpe}
+              value={decimal(risk.sharpe)}
+            />
             <MetricRow
               label="Sortino ratio"
-              hint="只把虧損的日子算成風險"
+              explain={GLOSSARY.sortino}
               value={decimal(risk.sortino)}
             />
             <MetricRow
               label="Calmar ratio"
-              hint="年化報酬 ÷ 最大 drawdown"
+              explain={GLOSSARY.calmar}
               value={decimal(risk.calmar)}
             />
             <MetricRow
               label="最大 drawdown"
+              explain={GLOSSARY.maxDrawdown}
               value={formatPercent(risk.maxDrawdown)}
               tone={toneOf(risk.maxDrawdown)}
             />
             <MetricRow
               label="最長沒創新高"
+              explain={GLOSSARY.longestDrawdown}
               value={`${formatWhole(risk.longestDrawdownDays)} 天`}
             />
           </MetricList>
@@ -265,12 +281,12 @@ export default async function PerformancePage({ params }: Props) {
             />
             <MetricRow
               label="賺賠比"
-              hint="平均獲利 ÷ 平均虧損"
+              explain={GLOSSARY.winLossRatio}
               value={decimal(trades.winLossRatio)}
             />
             <MetricRow
               label="期望值"
-              hint="平均每筆交易的損益"
+              explain={GLOSSARY.expectancy}
               value={
                 trades.expectancy === null
                   ? null
@@ -293,6 +309,7 @@ export default async function PerformancePage({ params }: Props) {
           <MetricList>
             <MetricRow
               label="手續費和稅"
+              explain={GLOSSARY.costs}
               value={formatMoney(risk.totalCosts)}
             />
             <MetricRow
@@ -300,99 +317,85 @@ export default async function PerformancePage({ params }: Props) {
               value={unsigned(risk.totalCosts / initialCash, 2)}
             />
             <MetricRow label="買賣次數" value={formatWhole(summary.trades)} />
-            <MetricRow label="持有天數比例" value={unsigned(risk.exposure)} />
+            <MetricRow
+              label="持有天數比例"
+              explain={GLOSSARY.exposure}
+              value={unsigned(risk.exposure)}
+            />
             <MetricRow label="紀錄天數" value={formatWhole(risk.days)} />
           </MetricList>
         </Panel>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Panel title="每月報酬" aside="和一直持有比較">
+      <Panel title="每月報酬" aside="顏色越深，漲跌越大">
+        <MonthHeatmap
+          account={byYear(
+            months.map((m) => ({ month: m.month, value: m.account })),
+          )}
+          buyAndHold={byYear(
+            months.map((m) => ({ month: m.month, value: m.buyAndHold })),
+          )}
+        />
+      </Panel>
+
+      <Panel
+        title="交易明細"
+        aside={<span className="num">{trips.length} 筆，最新的在上面</span>}
+      >
+        {newestTrips.length === 0 ? (
+          <EmptyState title="還沒有買進過">
+            第一次買進之後，這裡會列出每一筆交易。
+          </EmptyState>
+        ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>月份</TableHead>
-                <TableHead className="text-right">模擬帳戶</TableHead>
-                <TableHead className="text-right">一直持有</TableHead>
+                <TableHead>買進</TableHead>
+                <TableHead>賣出</TableHead>
+                <TableHead className="text-right">買價</TableHead>
+                <TableHead className="text-right">賣價</TableHead>
+                <TableHead className="text-right">股數</TableHead>
+                <TableHead className="text-right">天數</TableHead>
+                <TableHead className="text-right">損益</TableHead>
+                <TableHead className="text-right">報酬</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="num">
-              {[...months].reverse().map((month) => (
-                <TableRow key={month.month}>
-                  <TableCell>{month.month}</TableCell>
-                  <TableCell className="text-right">
-                    <Tinted value={month.account} />
+              {newestTrips.map((trip) => (
+                <TableRow key={trip.entryDate}>
+                  <TableCell>{trip.entryDate}</TableCell>
+                  <TableCell>
+                    {trip.exitDate ?? <Badge variant="secondary">持有中</Badge>}
                   </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {formatPercent(month.buyAndHold)}
+                  <TableCell className="text-right">
+                    {formatPrice(trip.entryPrice)}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      "text-right",
+                      trip.exitDate === null && "text-muted-foreground",
+                    )}
+                  >
+                    {formatPrice(trip.exitPrice)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {formatWhole(trip.shares)}
+                  </TableCell>
+                  <TableCell className="text-right">{trip.days}</TableCell>
+                  <TableCell
+                    className={cn("text-right", TONE_CLASS[toneOf(trip.pnl)])}
+                  >
+                    {formatSignedMoney(trip.pnl)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Tinted value={trip.returnRate} />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </Panel>
-
-        <Panel
-          title="交易明細"
-          aside={<span className="num">{trips.length} 筆，最新的在上面</span>}
-        >
-          {newestTrips.length === 0 ? (
-            <EmptyState title="還沒有買進過">
-              第一次買進之後，這裡會列出每一筆交易。
-            </EmptyState>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>買進</TableHead>
-                  <TableHead>賣出</TableHead>
-                  <TableHead className="text-right">買價</TableHead>
-                  <TableHead className="text-right">賣價</TableHead>
-                  <TableHead className="text-right">股數</TableHead>
-                  <TableHead className="text-right">天數</TableHead>
-                  <TableHead className="text-right">損益</TableHead>
-                  <TableHead className="text-right">報酬</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="num">
-                {newestTrips.map((trip) => (
-                  <TableRow key={trip.entryDate}>
-                    <TableCell>{trip.entryDate}</TableCell>
-                    <TableCell>
-                      {trip.exitDate ?? (
-                        <Badge variant="secondary">持有中</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatPrice(trip.entryPrice)}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "text-right",
-                        trip.exitDate === null && "text-muted-foreground",
-                      )}
-                    >
-                      {formatPrice(trip.exitPrice)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatWhole(trip.shares)}
-                    </TableCell>
-                    <TableCell className="text-right">{trip.days}</TableCell>
-                    <TableCell
-                      className={cn("text-right", TONE_CLASS[toneOf(trip.pnl)])}
-                    >
-                      {formatSignedMoney(trip.pnl)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Tinted value={trip.returnRate} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Panel>
-      </div>
+        )}
+      </Panel>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         年化數字用一年 252 個交易日換算，Sharpe ratio 的無風險利率以 0

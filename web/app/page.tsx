@@ -13,6 +13,7 @@ import {
   type Tone,
   toneOf,
 } from "@/lib/format";
+import { GLOSSARY } from "@/lib/glossary";
 import { loadData } from "@/lib/load";
 import {
   type AccountSummary,
@@ -69,6 +70,7 @@ export default function OverviewPage() {
         />
         <Stat
           label="和一直持有的差距"
+          explain={GLOSSARY.gap}
           value={hasStarted ? formatSignedMoney(portfolio.gap) : null}
           tone={toneOf(portfolio.gap)}
           note={hasStarted && "所有策略相加"}

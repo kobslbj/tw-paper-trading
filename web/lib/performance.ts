@@ -208,3 +208,31 @@ export function monthlyReturns(
   });
   return months;
 }
+
+/** One row of the monthly heat map. */
+export type YearReturns = {
+  year: string;
+  /** January first. null for a month with no ledger rows. */
+  months: (number | null)[];
+  /** The months compounded, so it equals the return over the part of the year on record. */
+  total: number;
+};
+
+/** Lays monthly returns out as one row per year, newest year first. */
+export function byYear(
+  months: { month: string; value: number }[],
+): YearReturns[] {
+  const years = new Map<string, YearReturns>();
+  for (const { month, value } of months) {
+    const year = month.slice(0, 4);
+    const row = years.get(year) ?? {
+      year,
+      months: Array.from({ length: 12 }, () => null),
+      total: 0,
+    };
+    row.months[Number(month.slice(5, 7)) - 1] = value;
+    row.total = (1 + row.total) * (1 + value) - 1;
+    years.set(year, row);
+  }
+  return [...years.values()].sort((a, b) => b.year.localeCompare(a.year));
+}

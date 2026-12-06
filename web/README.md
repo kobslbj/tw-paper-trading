@@ -57,11 +57,12 @@ DATA_DIR=fixtures/first-days pnpm dev   # 帳戶才開始兩天
 
 ### 伺服器元件和客戶端元件
 
-Next.js 的元件預設在伺服器上跑，可以讀檔，但不能回應點擊，也不能用 `useState`。檔案開頭寫 `"use client"` 的元件才會送到瀏覽器。這個專案只有四個客戶端元件：
+Next.js 的元件預設在伺服器上跑，可以讀檔，但不能回應點擊，也不能用 `useState`。檔案開頭寫 `"use client"` 的元件才會送到瀏覽器。這個專案只有五個客戶端元件：
 
 - `components/charts/time-chart.tsx`：圖表要用到瀏覽器的 canvas。
 - `components/theme-toggle.tsx`：要回應點擊。
 - `components/theme-provider.tsx`：要讀寫瀏覽器的 localStorage。
+- `components/explain.tsx`：指標名稱的解釋框，要回應滑鼠和點擊。
 - `components/nav-links.tsx`：要知道目前的網址，才能標出現在是哪一頁。頂列和策略頁的分頁都用它。
 
 伺服器元件傳給客戶端元件的東西只能是單純的資料，不能是函式。所以圖表的數字格式用名字傳（`"money"`、`"percent"`），客戶端元件再依名字到 `lib/format.ts` 找對應的函式。
@@ -85,6 +86,8 @@ web/
 ├── components/
 │   ├── charts/             time-chart 負責畫，另外三個負責準備資料。trade-bars 是純 HTML 的長條圖
 │   ├── metric-list.tsx     一欄「名稱、數字」的清單
+│   ├── month-heatmap.tsx   每月報酬的熱力圖：年 × 月
+│   ├── explain.tsx         有虛線底線的名詞，滑過去或點一下會出現解釋
 │   ├── ui/                 shadcn/ui 產生的元件（button、table、badge）
 │   ├── panel.tsx           有標題列的方框，以及「還沒有資料」的畫面
 │   └── stat.tsx            上方那排關鍵數字
@@ -93,6 +96,7 @@ web/
 │   ├── csv.ts              文字 → 有型別的資料
 │   ├── metrics.ts          帳戶摘要、drawdown、訊號的計算
 │   ├── performance.ts      Sharpe ratio、勝率、每月報酬、逐筆交易
+│   ├── glossary.ts         每個指標的一句話解釋
 │   ├── format.ts           數字怎麼寫成文字
 │   ├── load.ts             讀檔
 │   ├── site.ts             站名和說明文字
@@ -138,6 +142,8 @@ web/
 | 實際和回測 | 上線之後有沒有偏離回測 |
 | 每月報酬 | 哪幾個月贏、哪幾個月輸給一直持有 |
 | 交易明細、手續費和稅 | 每一筆的進出價，以及成本吃掉多少 |
+
+指標名稱有虛線底線的，滑過去或點一下會出現解釋。文字集中在 `lib/glossary.ts`。每月報酬的熱力圖和這個做法參考自 blave-agent 的回測頁。
 
 三個定義要知道：
 

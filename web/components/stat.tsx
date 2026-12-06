@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Explain } from "@/components/explain";
 import type { Tone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -14,15 +15,20 @@ export function Stat({
   value,
   tone = "flat",
   note,
+  explain,
 }: {
   label: string;
+  /** Shown when the label is hovered or tapped. */
+  explain?: string;
   value: string | null;
   tone?: Tone;
   note?: ReactNode;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5 bg-card px-4 py-4">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">
+        {explain ? <Explain term={label}>{explain}</Explain> : label}
+      </span>
       <span
         className={cn(
           "num truncate text-2xl leading-tight font-medium tracking-tight",

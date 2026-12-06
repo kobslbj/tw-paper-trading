@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseLedger } from "./csv";
 import { summarize } from "./metrics";
 import {
+  byYear,
   dailyReturns,
   MIN_DAYS_TO_ANNUALIZE,
   monthlyReturns,
@@ -203,5 +204,19 @@ describe("monthlyReturns", () => {
       1,
     );
     expect(total).toBeCloseTo((demoLedger.at(-1)?.equity ?? 0) / 100_000, 10);
+  });
+});
+
+describe("byYear", () => {
+  it("puts each month in its column and compounds the year", () => {
+    const [newest, oldest] = byYear([
+      { month: "2025-12", value: 0.1 },
+      { month: "2026-01", value: 0.1 },
+      { month: "2026-03", value: -0.5 },
+    ]);
+    expect(newest?.year).toBe("2026");
+    expect(newest?.months.slice(0, 4)).toEqual([0.1, null, -0.5, null]);
+    expect(newest?.total).toBeCloseTo(1.1 * 0.5 - 1, 10);
+    expect(oldest?.months[11]).toBe(0.1);
   });
 });

@@ -11,6 +11,7 @@ import {
   formatWhole,
   toneOf,
 } from "@/lib/format";
+import { GLOSSARY } from "@/lib/glossary";
 import { loadData } from "@/lib/load";
 import { summarize } from "@/lib/metrics";
 import { findStrategy } from "@/lib/strategies";
@@ -52,6 +53,7 @@ export default async function StrategyPage({ params }: Props) {
         />
         <Stat
           label="和一直持有的差距"
+          explain={GLOSSARY.gap}
           value={summary && formatSignedMoney(summary.gap)}
           tone={summary ? toneOf(summary.gap) : "flat"}
           note={
@@ -61,6 +63,7 @@ export default async function StrategyPage({ params }: Props) {
         />
         <Stat
           label="最大 drawdown"
+          explain={GLOSSARY.maxDrawdown}
           value={summary && formatPercent(summary.maxDrawdown)}
           tone={summary ? toneOf(summary.maxDrawdown) : "flat"}
           note={summary && `${summary.days} 個交易日`}

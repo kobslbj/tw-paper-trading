@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Explain } from "@/components/explain";
 import { TONE_CLASS } from "@/components/stat";
 import type { Tone } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -13,21 +14,18 @@ export function MetricRow({
   label,
   value,
   tone = "flat",
-  hint,
+  explain,
 }: {
   label: string;
   value: string | null;
   tone?: Tone;
-  /** Small grey text under the label, for example how the number is defined. */
-  hint?: string;
+  /** Shown when the label is hovered or tapped. */
+  explain?: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-      <dt className="flex min-w-0 flex-col">
-        <span className="text-muted-foreground">{label}</span>
-        {hint && (
-          <span className="text-xs text-muted-foreground/70">{hint}</span>
-        )}
+      <dt className="min-w-0 text-muted-foreground">
+        {explain ? <Explain term={label}>{explain}</Explain> : label}
       </dt>
       <dd
         className={cn(
