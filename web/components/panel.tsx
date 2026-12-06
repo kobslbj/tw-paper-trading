@@ -18,8 +18,10 @@ export function Panel({
       className={cn("overflow-hidden rounded-2xl border bg-card", className)}
     >
       <header className="flex h-12 items-center justify-between gap-3 border-b px-4">
-        <h2 className="text-sm font-medium">{title}</h2>
-        {aside && <div className="text-xs text-muted-foreground">{aside}</div>}
+        <h2 className="shrink-0 text-sm font-medium">{title}</h2>
+        {aside && (
+          <div className="truncate text-xs text-muted-foreground">{aside}</div>
+        )}
       </header>
       {children}
     </section>

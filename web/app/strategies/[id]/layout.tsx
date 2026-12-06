@@ -36,6 +36,7 @@ export default async function StrategyLayout({
   const base = `/strategies/${strategy.id}`;
   const tabs: NavLink[] = [
     { href: base, label: "概況", match: "exact" },
+    { href: `${base}/performance`, label: "績效", match: "exact" },
     { href: `${base}/signals`, label: "訊號", match: "exact" },
     { href: `${base}/decisions`, label: "決定紀錄", match: "exact" },
     { href: `${base}/rules`, label: "規則說明", match: "exact" },

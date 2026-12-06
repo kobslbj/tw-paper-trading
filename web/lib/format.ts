@@ -12,6 +12,9 @@ export const formatMoney = (value: number) => money.format(value);
 export const formatPrice = (value: number) => price.format(value);
 export const formatWhole = (value: number) => whole.format(value);
 export const formatRatio = (value: number) => `${value.toFixed(2)}×`;
+/** Two decimals with a real minus sign, for ratios such as Sharpe. */
+export const formatDecimal = (value: number) =>
+  value.toFixed(2).replace("-", "−");
 
 /** 0.0512 becomes "+5.12%". The sign is always shown except for zero. */
 export function formatPercent(value: number, digits = 2): string {

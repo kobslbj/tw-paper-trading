@@ -13,6 +13,13 @@ export type Strategy = {
   /** Where its three CSV files are, relative to the data folder. "" is the folder itself. */
   folder: string;
   rule: typeof RULE;
+  /** What the backtest said before the paper account started. The live record is compared against it. */
+  backtest: {
+    period: string;
+    annualizedReturn: number;
+    sharpe: number;
+    maxDrawdown: number;
+  };
 };
 
 export const STRATEGIES: readonly Strategy[] = [
@@ -22,6 +29,13 @@ export const STRATEGIES: readonly Strategy[] = [
     summary: `平常持有 0050。成交量超過前 ${RULE.lookback} 個交易日均量的 ${RULE.multiple} 倍，隔天收盤賣出，空手 ${RULE.daysOut} 個交易日後買回。`,
     folder: "",
     rule: RULE,
+    // From the table in the README at the repo root.
+    backtest: {
+      period: "2015 到 2026 年",
+      annualizedReturn: 0.115,
+      sharpe: 0.82,
+      maxDrawdown: -0.296,
+    },
   },
 ];
 

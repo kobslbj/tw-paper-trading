@@ -3,7 +3,7 @@
 這個資料夾是一個網站，站名是「台股策略模擬」。它讀 repo 根目錄的 `data/*.csv`，把模擬交易的紀錄畫出來。
 
 - **總覽**（`/`）：所有策略加起來的數字，以及每個策略一張卡片。
-- **每個策略四頁**（`/strategies/<id>/…`）：概況、訊號、決定紀錄、規則說明。
+- **每個策略五頁**（`/strategies/<id>/…`）：概況、績效、訊號、決定紀錄、規則說明。
 
 現在只有一個策略（0050 量能規則）。站名寫在 `lib/site.ts`，策略清單寫在 `lib/strategies.ts`。
 
@@ -76,20 +76,23 @@ web/
 │   ├── page.tsx            /                    總覽：所有策略
 │   ├── not-found.tsx       網址不存在時的畫面
 │   └── strategies/[id]/    [id] 是策略的代號，例如 0050-volume
-│       ├── layout.tsx      策略名稱和四個分頁。決定要產生哪些策略的頁面
+│       ├── layout.tsx      策略名稱和五個分頁。決定要產生哪些策略的頁面
 │       ├── page.tsx        /strategies/<id>            概況
+│       ├── performance/    /strategies/<id>/performance  績效
 │       ├── signals/        /strategies/<id>/signals    訊號
 │       ├── decisions/      /strategies/<id>/decisions  決定紀錄
 │       └── rules/          /strategies/<id>/rules      規則說明
 ├── components/
-│   ├── charts/             time-chart 負責畫，另外三個負責準備資料
+│   ├── charts/             time-chart 負責畫，另外三個負責準備資料。trade-bars 是純 HTML 的長條圖
+│   ├── metric-list.tsx     一欄「名稱、數字」的清單
 │   ├── ui/                 shadcn/ui 產生的元件（button、table、badge）
 │   ├── panel.tsx           有標題列的方框，以及「還沒有資料」的畫面
 │   └── stat.tsx            上方那排關鍵數字
 ├── lib/                    跟畫面無關的程式，和它們的測試
 │   ├── types.ts            三種資料列的型別
 │   ├── csv.ts              文字 → 有型別的資料
-│   ├── metrics.ts          績效和訊號的計算
+│   ├── metrics.ts          帳戶摘要、drawdown、訊號的計算
+│   ├── performance.ts      Sharpe ratio、勝率、每月報酬、逐筆交易
 │   ├── format.ts           數字怎麼寫成文字
 │   ├── load.ts             讀檔
 │   ├── site.ts             站名和說明文字
@@ -119,9 +122,28 @@ web/
 2. 在 `lib/strategies.ts` 的 `STRATEGIES` 加一筆：`id`（出現在網址）、`name`、`summary`、`folder`（上一步的資料夾名稱）、`rule`。
 3. 重新 build。總覽會多一張卡片，頂列會多一個連結，`/strategies/<id>` 底下的頁面也會產生。
 
-總覽和概況頁只讀 `ledger.csv`，任何策略都能用。**訊號、決定紀錄、規則說明三頁目前是照量能規則寫的**：它們畫成交量倍數，文字也在講這條規則。新策略如果不是量能規則，這三頁要另外寫，並在 `layout.tsx` 依策略決定顯示哪些分頁。
+總覽、概況和績效頁只讀 `ledger.csv`，任何策略都能用。**訊號、決定紀錄、規則說明三頁目前是照量能規則寫的**：它們畫成交量倍數，文字也在講這條規則。新策略如果不是量能規則，這三頁要另外寫，並在 `layout.tsx` 依策略決定顯示哪些分頁。
 
 `DATA_DIR` 換掉的是整個 `data/` 資料夾，所以示範資料目前也只有一個策略。
+
+## 績效頁的數字
+
+績效頁放的是交易員檢查一個策略時會看的東西，項目參考 midterm-frequency-trading-system 的策略細節頁和 QuantConnect 的結果頁。所有計算在 `lib/performance.ts`。
+
+| 區塊 | 回答的問題 |
+|---|---|
+| 年化報酬、年化波動、Sharpe、Sortino、Calmar | 承擔一單位風險換到多少報酬 |
+| 最大 drawdown、最長沒創新高的天數 | 最糟的時候有多糟、要忍多久 |
+| 勝率、平均獲利、平均虧損、賺賠比、profit factor、期望值 | 錢是靠常贏賺的，還是靠贏得大賺的 |
+| 實際和回測 | 上線之後有沒有偏離回測 |
+| 每月報酬 | 哪幾個月贏、哪幾個月輸給一直持有 |
+| 交易明細、手續費和稅 | 每一筆的進出價，以及成本吃掉多少 |
+
+三個定義要知道：
+
+- **一筆交易**是一次買進到賣出。損益是賣出後的現金減掉買進前的現金，所以已經扣掉手續費和稅。
+- **年化數字**用一年 252 個交易日換算，Sharpe ratio 的無風險利率以 0 計。紀錄不到 60 個交易日時顯示「—」，因為幾天的報酬換算成一年會大得沒有意義。
+- **回測的數字**寫在 `lib/strategies.ts` 的 `backtest`，是從根目錄 README 的表格抄來的。
 
 ## 帳本是空的時候
 

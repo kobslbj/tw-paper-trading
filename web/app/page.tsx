@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/panel";
 import { Stat, StatRow, TONE_CLASS } from "@/components/stat";
 import { Badge } from "@/components/ui/badge";
 import {
+  formatDecimal,
   formatMoney,
   formatPercent,
   formatSignedMoney,
@@ -18,6 +19,13 @@ import {
   summarize,
   summarizePortfolio,
 } from "@/lib/metrics";
+import {
+  type RiskStats,
+  riskStats,
+  roundTrips,
+  type TradeStats,
+  tradeStats,
+} from "@/lib/performance";
 import { STRATEGIES, type Strategy } from "@/lib/strategies";
 import type { LedgerRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -30,6 +38,8 @@ export default function OverviewPage() {
       ledger,
       initialCash: strategy.rule.initialCash,
       summary: summarize(ledger, strategy.rule.initialCash),
+      risk: riskStats(ledger, strategy.rule.initialCash),
+      trades: tradeStats(roundTrips(ledger)),
     };
   });
   const portfolio = summarizePortfolio(accounts);
@@ -87,10 +97,14 @@ function StrategyCard({
   strategy,
   ledger,
   summary,
+  risk,
+  trades,
 }: {
   strategy: Strategy;
   ledger: LedgerRow[];
   summary: AccountSummary | null;
+  risk: RiskStats | null;
+  trades: TradeStats;
 }) {
   const href = `/strategies/${strategy.id}`;
   return (
@@ -110,7 +124,7 @@ function StrategyCard({
           </p>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <dl className="grid grid-cols-3 gap-x-4 gap-y-3">
           <Metric
             label="目前資產"
             value={summary && formatMoney(summary.equity)}
@@ -129,6 +143,18 @@ function StrategyCard({
             label="最大 drawdown"
             value={summary && formatPercent(summary.maxDrawdown)}
             tone={summary ? toneOf(summary.maxDrawdown) : "flat"}
+          />
+          <Metric
+            label="Sharpe ratio"
+            value={risk?.sharpe == null ? null : formatDecimal(risk.sharpe)}
+          />
+          <Metric
+            label="勝率"
+            value={
+              trades.winRate === null
+                ? null
+                : formatPercent(trades.winRate, 0).replace("+", "")
+            }
           />
         </dl>
 
