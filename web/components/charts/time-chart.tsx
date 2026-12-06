@@ -235,7 +235,7 @@ export function TimeChart({
 
   return (
     <div>
-      <div className="num flex flex-wrap items-center gap-x-4 gap-y-1 px-3 pt-2.5 text-xs">
+      <div className="num flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-3 text-xs">
         <span className="text-muted-foreground">{hover?.time ?? lastTime}</span>
         {series.map((item, i) => {
           const value = hover ? hover.values[i] : item.data.at(-1)?.value;

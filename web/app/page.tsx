@@ -86,7 +86,7 @@ export default function OverviewPage() {
             <>
               <AccountChart ledger={ledger} />
               {summary.days < 5 && (
-                <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+                <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
                   目前只有 {summary.days}{" "}
                   個交易日的紀錄，所以圖上是幾個點，還看不出曲線。
                 </p>
@@ -133,8 +133,8 @@ function NextPlan({ decision }: { decision: DecisionRow }) {
   const hold = decision.holdAfterNextClose;
   return (
     <div>
-      <div className="flex items-baseline justify-between px-3 py-3">
-        <span className="text-2xl font-semibold">
+      <div className="flex items-baseline justify-between px-4 py-4">
+        <span className="text-2xl font-medium tracking-tight">
           {hold ? "持有 0050" : "空手"}
         </span>
         <span className="num text-xs text-muted-foreground">
@@ -172,7 +172,7 @@ function Row({
   className?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2">
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className={cn("num", TONE_CLASS.flat, className)}>{value}</dd>
     </div>

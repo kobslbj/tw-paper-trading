@@ -74,7 +74,7 @@ export default function SignalsPage() {
             <>
               <SignalChart signals={signals} />
               {withRatio.length === 0 && (
-                <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+                <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
                   倍數要有前 {RULE.lookback}{" "}
                   個交易日的成交量才算得出來，現在只有 {signals.length}{" "}
                   天，所以下半部還是空的。
