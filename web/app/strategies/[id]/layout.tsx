@@ -9,6 +9,12 @@ import { findStrategy, STRATEGIES } from "@/lib/strategies";
 
 type Props = { params: Promise<{ id: string }> };
 
+// Everything on this page depends on which strategy the address names, so
+// there is no part of it that could be shown before the address is known.
+// This tells Next.js not to warn about that. Each strategy's page is still
+// built ahead of time by generateStaticParams() in layout.tsx.
+export const instant = false;
+
 /** One set of pages is built for each strategy in lib/strategies.ts. */
 export function generateStaticParams() {
   return STRATEGIES.map((strategy) => ({ id: strategy.id }));

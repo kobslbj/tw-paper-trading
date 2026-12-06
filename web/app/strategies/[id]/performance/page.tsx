@@ -38,6 +38,9 @@ export const metadata: Metadata = { title: "績效" };
 
 type Props = { params: Promise<{ id: string }> };
 
+// See the note in ../layout.tsx: the whole page depends on the address.
+export const instant = false;
+
 const unsigned = (rate: number, digits = 1) =>
   formatPercent(rate, digits).replace("+", "");
 const decimal = (value: number | null) =>

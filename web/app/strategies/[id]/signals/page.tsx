@@ -20,6 +20,9 @@ export const metadata: Metadata = { title: "訊號" };
 
 type Props = { params: Promise<{ id: string }> };
 
+// See the note in ../layout.tsx: the whole page depends on the address.
+export const instant = false;
+
 export default async function SignalsPage({ params }: Props) {
   const strategy = findStrategy((await params).id);
   if (strategy === undefined) notFound();

@@ -18,6 +18,9 @@ export const metadata: Metadata = { title: "決定紀錄" };
 
 type Props = { params: Promise<{ id: string }> };
 
+// See the note in ../layout.tsx: the whole page depends on the address.
+export const instant = false;
+
 export default async function DecisionsPage({ params }: Props) {
   const strategy = findStrategy((await params).id);
   if (strategy === undefined) notFound();
