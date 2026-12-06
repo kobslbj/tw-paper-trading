@@ -14,15 +14,15 @@ const LINKS = [
 export function NavLinks() {
   const pathname = usePathname();
   return (
-    <nav className="flex items-stretch gap-1 self-stretch">
+    <nav className="flex items-center gap-1">
       {LINKS.map((link) => (
         <Link
           key={link.href}
           href={link.href}
           aria-current={pathname === link.href ? "page" : undefined}
           className={cn(
-            "flex items-center border-b-2 border-transparent px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
-            pathname === link.href && "border-strategy text-foreground",
+            "rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground",
+            pathname === link.href && "bg-foreground/10 text-foreground",
           )}
         >
           {link.label}

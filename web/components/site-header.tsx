@@ -5,7 +5,7 @@ import type { IsoDate } from "@/lib/types";
 export function SiteHeader({ dataThrough }: { dataThrough: IsoDate | null }) {
   return (
     <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-11 max-w-[1400px] items-center gap-2 overflow-x-auto px-4 md:gap-4">
+      <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 overflow-x-auto px-4 md:gap-4">
         <div className="flex shrink-0 items-baseline gap-2">
           <span className="num text-sm font-semibold">0050</span>
           <span className="hidden text-sm text-muted-foreground md:inline">

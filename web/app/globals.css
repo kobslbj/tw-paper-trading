@@ -60,7 +60,7 @@
   --border: oklch(0.9 0.006 250);
   --input: oklch(0.9 0.006 250);
   --ring: oklch(0.6 0.02 255);
-  --radius: 0.25rem;
+  --radius: 0.75rem;
 
   /*
    * Colours the charts read. They are hex because lightweight-charts draws
@@ -78,33 +78,34 @@
 }
 
 .dark {
-  --background: oklch(0.165 0.012 255);
-  --foreground: oklch(0.93 0.008 250);
-  --card: oklch(0.2 0.014 255);
-  --card-foreground: oklch(0.93 0.008 250);
-  --popover: oklch(0.2 0.014 255);
-  --popover-foreground: oklch(0.93 0.008 250);
-  --primary: oklch(0.93 0.008 250);
-  --primary-foreground: oklch(0.2 0.014 255);
-  --secondary: oklch(0.25 0.015 255);
-  --secondary-foreground: oklch(0.93 0.008 250);
-  --muted: oklch(0.25 0.015 255);
-  --muted-foreground: oklch(0.68 0.018 255);
-  --accent: oklch(0.25 0.015 255);
-  --accent-foreground: oklch(0.93 0.008 250);
+  /* Pure black page, slightly lifted surfaces, borders as translucent white. */
+  --background: #000000;
+  --foreground: #f2f2f2;
+  --card: #0e0e0e;
+  --card-foreground: #f2f2f2;
+  --popover: #161616;
+  --popover-foreground: #f2f2f2;
+  --primary: #f2f2f2;
+  --primary-foreground: #0e0e0e;
+  --secondary: #1c1c1c;
+  --secondary-foreground: #f2f2f2;
+  --muted: #1c1c1c;
+  --muted-foreground: #999999;
+  --accent: rgb(255 255 255 / 8%);
+  --accent-foreground: #f2f2f2;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.556 0.02 255);
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: rgb(255 255 255 / 35%);
 
   --chart-up: #f0616d;
   --chart-down: #3dbb82;
   --chart-strategy: #5aa2ff;
   --chart-benchmark: #8a94a6;
   --chart-signal: #f0b429;
-  --chart-muted: #3a4252;
-  --chart-text: #9aa4b5;
-  --chart-grid: #232a36;
+  --chart-muted: #3a3a3a;
+  --chart-text: #999999;
+  --chart-grid: #1c1c1c;
 }
 
 @layer base {
@@ -113,14 +114,15 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 15px;
+    letter-spacing: 0.01em;
   }
   html {
     @apply font-sans;
   }
 }
 
-/* Every number on the page: fixed-width digits so columns line up. */
+/* Every number on the page: the text font, with digits of equal width so columns line up. */
 @utility num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }

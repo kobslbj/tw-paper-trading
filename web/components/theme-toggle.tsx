@@ -9,7 +9,8 @@ export function ThemeToggle() {
   return (
     <Button
       variant="outline"
-      size="icon-sm"
+      size="icon"
+      className="rounded-full"
       aria-label="切換深色或淺色"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >

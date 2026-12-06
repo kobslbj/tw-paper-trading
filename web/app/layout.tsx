@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               示範資料。這一頁畫的是 DATA_DIR 指到的假資料，不是真正的模擬帳戶。
             </p>
           )}
-          <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-3 px-4 py-4">
+          <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-4 px-4 py-5">
             {children}
           </main>
           <footer className="border-t">

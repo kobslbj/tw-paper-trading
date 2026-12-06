@@ -112,7 +112,7 @@ export function TimeChart({
       layout: {
         background: { color: "transparent" },
         textColor: color("text"),
-        fontFamily: css.getPropertyValue("--font-geist-mono") || "monospace",
+        fontFamily: css.getPropertyValue("--font-geist-sans") || "sans-serif",
         fontSize: 11,
         panes: { separatorColor: color("grid"), enableResize: false },
       },

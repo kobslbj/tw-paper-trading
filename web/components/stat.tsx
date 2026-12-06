@@ -21,11 +21,11 @@ export function Stat({
   note?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 bg-card px-3 py-2.5">
+    <div className="flex min-w-0 flex-col gap-1.5 bg-card px-4 py-4">
       <span className="text-xs text-muted-foreground">{label}</span>
       <span
         className={cn(
-          "num truncate text-xl leading-tight font-semibold",
+          "num truncate text-2xl leading-tight font-medium tracking-tight",
           value === null ? "text-muted-foreground" : TONE_CLASS[tone],
         )}
       >
@@ -41,7 +41,7 @@ export function Stat({
 /** A row of tiles separated by hairlines. */
 export function StatRow({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-3 xl:grid-cols-6">
       {children}
     </div>
   );
