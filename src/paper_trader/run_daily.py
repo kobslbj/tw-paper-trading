@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import CONFIG
-from .data import comparable_volume, fetch_recent, merge_into_file
+from .data import comparable_volume, fetch_latest, merge_into_file, weekday_gaps
 from .ledger import build_ledger
 from .strategy import hits, hold_at_close, plan_for_next_close, volume_ratio
 
@@ -23,7 +23,11 @@ def main() -> None:
     if args.offline:
         prices = pd.read_csv(price_file, parse_dates=["date"])
     else:
-        prices = merge_into_file(fetch_recent(cfg.stock_no), price_file)
+        prices = merge_into_file(fetch_latest(cfg.stock_no), price_file)
+
+    gaps = weekday_gaps(prices["date"], cfg.start_date)
+    if gaps:
+        print("weekdays without a row since the start (holiday or missed run, check by hand):", ", ".join(gaps))
 
     volume = comparable_volume(prices, cfg.stock_no)
     close = prices.set_index("date")["close"]

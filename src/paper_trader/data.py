@@ -10,46 +10,39 @@ import pandas as pd
 
 from .config import KNOWN_SPLITS
 
-URL = "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?date={ym}01&stockNo={stock}&response=json"
+URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 COLUMNS = ["date", "volume", "close"]
 
 
-def _parse(payload: dict) -> list[tuple]:
-    rows = []
-    for r in payload.get("data", []):
-        y, m, d = r[0].strip().split("/")           # ROC calendar, e.g. 115/12/04
-        volume = float(r[1].replace(",", ""))
-        close = pd.to_numeric(r[6].replace(",", ""), errors="coerce")
-        rows.append((pd.Timestamp(int(y) + 1911, int(m), int(d)), volume, close))
-    return rows
+def fetch_latest(stock: str, retries: int = 4) -> pd.DataFrame:
+    """The latest trading day's row for one stock, from the exchange's open-data API.
 
-
-def fetch_month(stock: str, year: int, month: int, retries: int = 4) -> list[tuple]:
-    url = URL.format(ym=f"{year}{month:02d}", stock=stock)
+    The endpoint only serves the most recent trading day, so the stored price
+    file is the history: a day on which this script does not run is a day missing.
+    """
     last = None
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (paper trading script)"})
-            payload = json.loads(urllib.request.urlopen(req, timeout=30).read().decode("utf-8"))
-            if payload.get("stat") == "OK":
-                return _parse(payload)
-            last = payload.get("stat")
-            if last and "沒有符合" in last:          # no trading days in that month yet
-                return []
+            req = urllib.request.Request(URL, headers={"User-Agent": "paper-trading-script"})
+            rows = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+            for r in rows:
+                if r["Code"] == stock:
+                    roc = r["Date"]                  # ROC calendar, e.g. 1151204
+                    day = pd.Timestamp(int(roc[:-4]) + 1911, int(roc[-4:-2]), int(roc[-2:]))
+                    close = pd.to_numeric(r["ClosingPrice"], errors="coerce")
+                    return pd.DataFrame([(day, float(r["TradeVolume"]), close)], columns=COLUMNS)
+            last = f"{stock} not in the response"
         except Exception as exc:                     # network errors: retry
             last = repr(exc)
         time.sleep(5 * (attempt + 1))
-    raise RuntimeError(f"TWSE request failed for {stock} {year}-{month:02d}: {last}")
+    raise RuntimeError(f"TWSE open-data request failed: {last}")
 
 
-def fetch_recent(stock: str, months: int = 4, today: pd.Timestamp | None = None) -> pd.DataFrame:
-    today = today or pd.Timestamp.now(tz="Asia/Taipei").tz_localize(None)
-    rows = []
-    for k in range(months - 1, -1, -1):
-        p = today.to_period("M") - k
-        rows += fetch_month(stock, p.year, p.month)
-        time.sleep(3)
-    return pd.DataFrame(rows, columns=COLUMNS)
+def weekday_gaps(dates: pd.Series, since: str) -> list[str]:
+    """Weekdays with no row after `since`. Holidays show up here too; a missed run looks the same."""
+    have = set(pd.to_datetime(dates))
+    days = pd.bdate_range(pd.Timestamp(since), max(have))
+    return [d.date().isoformat() for d in days if d not in have]
 
 
 def merge_into_file(new: pd.DataFrame, path: Path) -> pd.DataFrame:
