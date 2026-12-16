@@ -21,6 +21,11 @@ jobs:
       - run: uv sync
       - run: uv run pytest -q
       - run: uv run python -m paper_trader.run_daily
+      # The second strategy's prices. If this fails, the 0050 record above is
+      # still committed, and the last step fails the run so the failure is seen.
+      - id: momentum
+        continue-on-error: true
+        run: uv run python -m paper_trader.momentum_daily
       - name: commit the record
         run: |
           git config user.name "github-actions[bot]"
@@ -28,6 +33,9 @@ jobs:
           git add data
           git diff --cached --quiet || git commit -m "Daily record $(TZ=Asia/Taipei date +%F)"
           git push
+      - name: fail when the momentum prices were not stored
+        if: steps.momentum.outcome == 'failure'
+        run: exit 1
       # Optional outside alarm. Create a check at healthchecks.io, store its ping
       # address as the repository secret HEALTHCHECK_URL, and it will tell you
       # when this line stops being reached. Without the secret this step is skipped.
