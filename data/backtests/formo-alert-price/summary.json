@@ -1,0 +1,64 @@
+{
+  "id": "formo-alert-price",
+  "name": "Formo 安全邊際警報",
+  "generatedAt": "2026-12-15T11:51:28.663Z",
+  "period": {
+    "from": "2019-01-02",
+    "to": "2026-12-15"
+  },
+  "rule": {
+    "buy": "收盤價 ≤ 警報價（中性價 × 0.7）",
+    "sell": "收盤價 ≥ 中性價",
+    "execution": "當天收盤後決定，下一個交易日收盤成交",
+    "valuation": "每個月底用當時已公布的財報重算中性價，從下一個交易日起適用",
+    "multiples": {
+      "pessimisticMultiple": 10,
+      "neutralMultiple": 15,
+      "optimisticMultiple": 20,
+      "cyclicalYears": 10
+    }
+  },
+  "simulation": {
+    "initialCash": 1000000,
+    "maxPositions": 10,
+    "feeRate": 0.001425,
+    "minFee": 20,
+    "sellTaxRate": 0.003
+  },
+  "universe": {
+    "companies": 86,
+    "withPriceOnFirstDay": 78
+  },
+  "strategy": {
+    "totalReturn": 3.4258000112417415,
+    "annualizedReturn": 0.20572838016672423,
+    "sharpe": 1.6482648641081954,
+    "maxDrawdown": -0.19866212436897845,
+    "trades": 62,
+    "closedTrades": 28,
+    "winRate": 0.9642857142857143,
+    "shareOfDaysInvested": 0.9487312273433454,
+    "openPositions": 6
+  },
+  "universeHold": {
+    "totalReturn": 12.642088388242179,
+    "annualizedReturn": 0.3891188530166916,
+    "sharpe": 1.277822345930655,
+    "maxDrawdown": -0.40003876834512786
+  },
+  "bench0050": {
+    "totalReturn": 4.869418164826417,
+    "annualizedReturn": 0.2493090437293537,
+    "sharpe": 1.1197304168923994,
+    "maxDrawdown": -0.3395700541458182
+  },
+  "caveats": [
+    "公司名單是今天的名單。很多公司是因為這幾年表現好才被加進來，所以「同一批公司買進持有」的報酬被高估，這條規則的報酬也一樣。",
+    "公司類型（成長／循環）與估值倍數是今天才訂的，等於用了事後的知識。",
+    "循環股的財報回補到 2013 年，其餘公司從 2019 年才有資料，而估值至少要 3 個年度。所以 2021 年以前能被估值的幾乎只有循環股，早期的交易集中在它們身上。",
+    "假設一定能用收盤價成交，沒有滑價；以整數股計算，不是整張。",
+    "股價用還原權息價，等於股利當天再投入。",
+    "2019 年以前的財報公布日用法定期限近似，不是實際公告日。",
+    "這是回測，不是預測，也不是投資建議。"
+  ]
+}

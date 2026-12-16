@@ -1,7 +1,7 @@
 import { RULE } from "./rule";
 
 /**
- * One paper-traded strategy. The overview page draws a card for each entry,
+ * One paper-traded strategy. The overview page lists each entry (see pipeline.ts),
  * and each entry gets its own pages under /strategies/<id>.
  */
 export type Strategy = {
@@ -17,6 +17,8 @@ export type Strategy = {
   backtest: {
     period: string;
     annualizedReturn: number;
+    /** The same period, buying on the first day and holding. */
+    holdAnnualizedReturn: number;
     sharpe: number;
     maxDrawdown: number;
   };
@@ -33,6 +35,7 @@ export const STRATEGIES: readonly Strategy[] = [
     backtest: {
       period: "2015 到 2026 年",
       annualizedReturn: 0.115,
+      holdAnnualizedReturn: 0.194,
       sharpe: 0.82,
       maxDrawdown: -0.296,
     },

@@ -1,8 +1,9 @@
 # 儀表板（web/）
 
-這個資料夾是一個網站，站名是「台股策略模擬」。它讀 repo 根目錄的 `data/*.csv`，把模擬交易的紀錄畫出來。
+這個資料夾是一個網站，站名是「台股策略驗證」。它讀 repo 根目錄的 `data/`，列出每個策略走到哪一步，並把回測結果和模擬交易的紀錄畫出來。
 
-- **總覽**（`/`）：所有策略加起來的數字，以及每個策略一張卡片。
+- **總覽**（`/`）：每個階段有幾個策略、一張列出全部策略的表，以及模擬交易中的策略各一張卡片。頂列只有站名，策略都從這一頁點進去。
+- **回測頁**（`/backtests/<id>`）：還沒開始模擬交易的策略。盤中動能的頁面列出事前訂的失敗條件和每一項的結果。
 - **每個策略五頁**（`/strategies/<id>/…`）：概況、績效、訊號、決定紀錄、規則說明。
 
 現在只有一個策略（0050 量能規則）。站名寫在 `lib/site.ts`，策略清單寫在 `lib/strategies.ts`。
@@ -76,6 +77,9 @@ web/
 │   ├── globals.css         顏色和字型。深色和淺色各一組
 │   ├── page.tsx            /                    總覽：所有策略
 │   ├── not-found.tsx       網址不存在時的畫面
+│   ├── backtests/          還沒模擬交易的策略的回測頁
+│   │   ├── intraday-momentum/page.tsx   盤中動能
+│   │   └── [id]/page.tsx   lib/backtests.ts 裡列的回測
 │   └── strategies/[id]/    [id] 是策略的代號，例如 0050-volume
 │       ├── layout.tsx      策略名稱和五個分頁。決定要產生哪些策略的頁面
 │       ├── page.tsx        /strategies/<id>            概況
@@ -101,7 +105,10 @@ web/
 │   ├── format.ts           數字怎麼寫成文字
 │   ├── load.ts             讀檔
 │   ├── site.ts             站名和說明文字
-│   ├── strategies.ts       策略清單。總覽和網址都從這裡來
+│   ├── strategies.ts       模擬交易中的策略清單
+│   ├── pipeline.ts         全部策略和各自的階段。總覽的表從這裡來
+│   ├── momentum-backtest.ts  讀盤中動能的回測結果
+│   ├── backtests.ts        讀 Formo 安全邊際警報的回測結果
 │   └── rule.ts             0050 量能規則的數字，抄自 src/paper_trader/config.py
 └── fixtures/               示範資料和產生它的腳本
 ```
@@ -125,7 +132,9 @@ web/
 
 1. 讓 Python 把新策略的三個 CSV 寫到 `data/<資料夾>/`（`prices_<代號>.csv`、`decisions.csv`、`ledger.csv`）。
 2. 在 `lib/strategies.ts` 的 `STRATEGIES` 加一筆：`id`（出現在網址）、`name`、`summary`、`folder`（上一步的資料夾名稱）、`rule`。
-3. 重新 build。總覽會多一張卡片，頂列會多一個連結，`/strategies/<id>` 底下的頁面也會產生。
+3. 重新 build。總覽的表會多一列、多一張卡片，`/strategies/<id>` 底下的頁面也會產生。
+
+只有回測、還沒模擬交易的策略不放在 `strategies.ts`。它的結果放在 `data/backtests/<id>/`，頁面放在 `app/backtests/`，再到 `lib/pipeline.ts` 的 `loadPipeline()` 加一筆。`pipeline.ts` 決定每個策略在哪個階段：`paper`（模擬交易中）、`passed`（回測通過）、`failed`（回測未通過）、`unjudged`（只有回測，事前沒有訂條件）。
 
 總覽、概況和績效頁只讀 `ledger.csv`，任何策略都能用。**訊號、決定紀錄、規則說明三頁目前是照量能規則寫的**：它們畫成交量倍數，文字也在講這條規則。新策略如果不是量能規則，這三頁要另外寫，並在 `layout.tsx` 依策略決定顯示哪些分頁。
 

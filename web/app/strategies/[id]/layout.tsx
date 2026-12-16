@@ -1,8 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { BackToOverview } from "@/components/back-to-overview";
 import { type NavLink, NavLinks } from "@/components/nav-links";
 import { SITE } from "@/lib/site";
 import { findStrategy, STRATEGIES } from "@/lib/strategies";
@@ -52,13 +51,7 @@ export default async function StrategyLayout({
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex flex-col gap-1.5">
-          <Link
-            href="/"
-            className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden />
-            全部策略
-          </Link>
+          <BackToOverview />
           <h1 className="text-xl leading-tight font-medium tracking-tight">
             {strategy.name}
           </h1>

@@ -1,9 +1,18 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ReturnChart } from "@/components/charts/return-chart";
-import { EmptyState } from "@/components/panel";
-import { Stat, StatRow, TONE_CLASS } from "@/components/stat";
+import { Explain } from "@/components/explain";
+import { EmptyState, Panel } from "@/components/panel";
+import { TONE_CLASS } from "@/components/stat";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   formatDecimal,
   formatMoney,
@@ -14,12 +23,7 @@ import {
   toneOf,
 } from "@/lib/format";
 import { GLOSSARY } from "@/lib/glossary";
-import { loadData } from "@/lib/load";
-import {
-  type AccountSummary,
-  summarize,
-  summarizePortfolio,
-} from "@/lib/metrics";
+import type { AccountSummary } from "@/lib/metrics";
 import {
   type RiskStats,
   riskStats,
@@ -27,71 +31,154 @@ import {
   type TradeStats,
   tradeStats,
 } from "@/lib/performance";
-import { STRATEGIES, type Strategy } from "@/lib/strategies";
+import { loadPipeline, STAGES, type Stage, stageLabel } from "@/lib/pipeline";
+import type { Strategy } from "@/lib/strategies";
 import type { LedgerRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function OverviewPage() {
-  const accounts = STRATEGIES.map((strategy) => {
-    const { ledger } = loadData(strategy);
-    return {
-      strategy,
-      ledger,
-      initialCash: strategy.rule.initialCash,
-      summary: summarize(ledger, strategy.rule.initialCash),
-      risk: riskStats(ledger, strategy.rule.initialCash),
-      trades: tradeStats(roundTrips(ledger)),
-    };
+  const entries = loadPipeline();
+  const cards = entries.flatMap((entry) => {
+    if (entry.account === null) return [];
+    const { strategy, ledger } = entry.account;
+    return [
+      {
+        strategy,
+        ledger,
+        summary: entry.paper,
+        risk: riskStats(ledger, strategy.rule.initialCash),
+        trades: tradeStats(roundTrips(ledger)),
+      },
+    ];
   });
-  const portfolio = summarizePortfolio(accounts);
-  const hasStarted = portfolio.started > 0;
 
   return (
     <>
-      <StatRow>
-        <Stat
-          label="策略"
-          value={formatWhole(portfolio.strategies)}
-          note={`${portfolio.started} 個已經開始`}
-        />
-        <Stat
-          label="合計資產 (NT$)"
-          value={formatMoney(portfolio.equity)}
-          note={`起始 ${formatMoney(portfolio.initialCash)}`}
-        />
-        <Stat
-          label="合計報酬"
-          value={hasStarted ? formatPercent(portfolio.totalReturn) : null}
-          tone={toneOf(portfolio.totalReturn)}
-          note={
-            hasStarted &&
-            formatSignedMoney(portfolio.equity - portfolio.initialCash)
-          }
-        />
-        <Stat
-          label="和一直持有的差距"
-          explain={GLOSSARY.gap}
-          value={hasStarted ? formatSignedMoney(portfolio.gap) : null}
-          tone={toneOf(portfolio.gap)}
-          note={hasStarted && "所有策略相加"}
-        />
-        <Stat
-          label="交易次數"
-          value={hasStarted ? formatWhole(portfolio.trades) : null}
-          note={hasStarted && "買和賣各算一次"}
-        />
-        <Stat
-          label="最近的紀錄"
-          value={portfolio.asOf}
-          note={hasStarted ? "帳本的最後一天" : "還沒有策略開始"}
-        />
-      </StatRow>
+      <div className="flex flex-col gap-2 pt-2">
+        <h1 className="text-2xl leading-tight font-medium tracking-tight">
+          策略驗證
+        </h1>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          每個策略都走同一條路：先寫下規則和失敗條件，回測只跑一次，通過的才開始每天模擬交易。沒通過的留在這裡，不回頭調參數。回測的數字只是門檻，開始模擬交易之後往前記錄的結果才算數。
+        </p>
+      </div>
 
-      <h1 className="mt-2 text-sm font-medium">全部策略</h1>
-      {accounts.map((account) => (
-        <StrategyCard key={account.strategy.id} {...account} />
+      <ol className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+        {STAGES.map(({ stage, label, meaning }) => (
+          <li key={stage} className="flex flex-col gap-1.5 bg-card px-4 py-4">
+            <span className="text-xs text-muted-foreground">{label}</span>
+            <span className="num text-2xl leading-tight font-medium tracking-tight">
+              {entries.filter((entry) => entry.stage === stage).length}
+            </span>
+            <span className="text-xs leading-relaxed text-muted-foreground">
+              {meaning}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <Panel
+        title="全部策略"
+        aside={<span className="num">{entries.length} 個</span>}
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>策略</TableHead>
+              <TableHead>階段</TableHead>
+              <TableHead className="text-right">回測年化報酬</TableHead>
+              <TableHead className="text-right">
+                <Explain term="比一直持有">{GLOSSARY.versusHold}</Explain>
+              </TableHead>
+              <TableHead className="text-right">回測 Sharpe</TableHead>
+              <TableHead className="text-right">回測最大 drawdown</TableHead>
+              <TableHead className="text-right">模擬交易報酬</TableHead>
+              <TableHead className="text-right">模擬天數</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.map((entry) => (
+              <TableRow key={entry.id}>
+                <TableCell className="max-w-[26rem] min-w-[16rem] whitespace-normal">
+                  <Link
+                    href={entry.href}
+                    className="font-medium hover:underline"
+                  >
+                    {entry.name}
+                  </Link>
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    {entry.summary}
+                  </p>
+                </TableCell>
+                <TableCell>
+                  <StageBadge stage={entry.stage} />
+                </TableCell>
+                <TableCell className="num text-right">
+                  {formatPercent(entry.backtest.annualizedReturn, 1)}
+                  <p className="text-xs text-muted-foreground">
+                    {entry.backtest.period}
+                  </p>
+                </TableCell>
+                <TableCell
+                  className={cn(
+                    "num text-right",
+                    TONE_CLASS[toneOf(entry.backtest.versusHold)],
+                  )}
+                >
+                  {formatPercent(entry.backtest.versusHold, 1)}
+                </TableCell>
+                <TableCell className="num text-right">
+                  {formatDecimal(entry.backtest.sharpe)}
+                </TableCell>
+                <TableCell className="num text-right">
+                  {formatPercent(entry.backtest.maxDrawdown, 1)}
+                </TableCell>
+                <TableCell
+                  className={cn(
+                    "num text-right",
+                    entry.paper === null
+                      ? "text-muted-foreground"
+                      : TONE_CLASS[toneOf(entry.paper.totalReturn)],
+                  )}
+                >
+                  {entry.paper === null
+                    ? "—"
+                    : formatPercent(entry.paper.totalReturn)}
+                </TableCell>
+                <TableCell
+                  className={cn(
+                    "num text-right",
+                    entry.paper === null && "text-muted-foreground",
+                  )}
+                >
+                  {entry.paper === null ? "—" : formatWhole(entry.paper.days)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Panel>
+
+      <h2 className="mt-2 text-sm font-medium">模擬交易中</h2>
+      {cards.map((card) => (
+        <StrategyCard key={card.strategy.id} {...card} />
       ))}
     </>
+  );
+}
+
+const STAGE_CLASS: Record<Stage, string> = {
+  paper: "border-strategy/40 bg-strategy/15 text-strategy",
+  passed: "border-foreground/30 text-foreground",
+  failed: "text-muted-foreground",
+  unjudged: "text-muted-foreground",
+};
+
+function StageBadge({ stage }: { stage: Stage }) {
+  return (
+    <Badge variant="outline" className={STAGE_CLASS[stage]}>
+      {stageLabel(stage)}
+    </Badge>
   );
 }
 
