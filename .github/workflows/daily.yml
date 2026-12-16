@@ -1,13 +1,20 @@
 name: daily paper trade
 on:
   schedule:
-    - cron: "30 9 * * 1-5"    # 17:30 Taipei, Monday to Friday
+    # 17:30, 19:00 and 21:00 Taipei, Monday to Friday. GitHub delays or drops
+    # scheduled runs when it is busy, so there are three chances. A run that
+    # finds nothing new commits nothing.
+    - cron: "30 9 * * 1-5"
+    - cron: "0 11,13 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
+concurrency: daily-record     # two runs must not push at the same time
 jobs:
   run:
     runs-on: ubuntu-latest
+    env:
+      HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -21,3 +28,9 @@ jobs:
           git add data
           git diff --cached --quiet || git commit -m "Daily record $(TZ=Asia/Taipei date +%F)"
           git push
+      # Optional outside alarm. Create a check at healthchecks.io, store its ping
+      # address as the repository secret HEALTHCHECK_URL, and it will tell you
+      # when this line stops being reached. Without the secret this step is skipped.
+      - name: tell the outside monitor the run finished
+        if: env.HEALTHCHECK_URL != ''
+        run: curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL" > /dev/null

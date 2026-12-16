@@ -1,0 +1,116 @@
+{
+  "id": "intraday-momentum",
+  "generated_at": "2026-12-16T17:25:01+08:00",
+  "period": {
+    "from": "2019-10-02",
+    "to": "2026-12-15"
+  },
+  "config": {
+    "lookback": 120,
+    "holdings": 20,
+    "trade_lag": 2,
+    "skip_after_listing": 5,
+    "initial_cash": 1000000,
+    "fee_rate": 0.001425,
+    "min_fee": 20,
+    "sell_tax_rate": 0.003,
+    "etf_sell_tax_rate": 0.001
+  },
+  "universe": {
+    "stocks": 119,
+    "with_price_on_first_day": 111
+  },
+  "rebalances": 29,
+  "trades_near_price_limit": {
+    "buys": 300,
+    "sells": 280,
+    "buys_near_limit_up": 5,
+    "sells_near_limit_down": 4
+  },
+  "runs": {
+    "strategy": {
+      "total_return": 17.754428022274897,
+      "annualized_return": 0.524465755865188,
+      "annualized_volatility": 0.30902515196893876,
+      "sharpe": 1.520841095082287,
+      "max_drawdown": -0.3715201838876965,
+      "costs": 527563,
+      "turnover_per_year": 2.1093601373881588,
+      "periods": {
+        "2019-2022": 1.5176623774771492,
+        "2023-2026": 6.4597362014404345
+      }
+    },
+    "open_sell_control": {
+      "total_return": 19.163005535550205,
+      "annualized_return": 0.5404283804238736,
+      "annualized_volatility": 0.30878705575334336,
+      "sharpe": 1.5555652988347868,
+      "max_drawdown": -0.370253298461815,
+      "costs": 564171,
+      "turnover_per_year": 2.1088334369010293,
+      "periods": {
+        "2019-2022": 1.6607024728982616,
+        "2023-2026": 6.5888521635097215
+      }
+    },
+    "plain_momentum": {
+      "total_return": 13.033202175739918,
+      "annualized_return": 0.4621839178350835,
+      "annualized_volatility": 0.38200960961867364,
+      "sharpe": 1.18767046310682,
+      "max_drawdown": -0.5195698420845528,
+      "costs": 558861,
+      "turnover_per_year": 2.2045926772198583,
+      "periods": {
+        "2019-2022": 1.2561733319775361,
+        "2023-2026": 5.2287579861158004
+      }
+    },
+    "universe_hold": {
+      "total_return": 8.004912669073066,
+      "annualized_return": 0.37179162794000886,
+      "annualized_volatility": 0.3149260896476514,
+      "sharpe": 1.163047298253248,
+      "max_drawdown": -0.42436993372859466,
+      "costs": 2220,
+      "turnover_per_year": 0.017305757231016287,
+      "periods": {
+        "2019-2022": 1.0138438794067341,
+        "2023-2026": 3.481453674756099
+      }
+    },
+    "universe_rebalanced": {
+      "total_return": 9.635355569532274,
+      "annualized_return": 0.40502324346483487,
+      "annualized_volatility": 0.2798300193499179,
+      "sharpe": 1.3570834414496606,
+      "max_drawdown": -0.3575012915634944,
+      "costs": 112982,
+      "turnover_per_year": 0.4021875733305905,
+      "periods": {
+        "2019-2022": 1.2564695993719752,
+        "2023-2026": 3.7236643220753907
+      }
+    },
+    "bench_0050": {
+      "total_return": 3.873314296130438,
+      "annualized_return": 0.25583808544960274,
+      "annualized_volatility": 0.23827684240484065,
+      "sharpe": 1.0754486957198575,
+      "max_drawdown": -0.33956969207166476,
+      "costs": 1423,
+      "turnover_per_year": 0.030958858303189386,
+      "periods": {
+        "2019-2022": 0.4229879418108571,
+        "2023-2026": 2.429585565104034
+      }
+    }
+  },
+  "failures": {
+    "did_not_beat_universe_hold": false,
+    "did_not_beat_plain_momentum": false,
+    "lost_to_universe_hold_in_a_period": false
+  },
+  "passed": true
+}

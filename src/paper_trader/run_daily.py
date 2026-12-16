@@ -7,7 +7,10 @@ from pathlib import Path
 import pandas as pd
 
 from .config import CONFIG
-from .data import comparable_volume, fetch_latest, merge_into_file, weekday_gaps
+from .data import (
+    comparable_volume, dividends_without_amount, fetch_dividend_notices, fetch_latest,
+    merge_dividends_into_file, merge_into_file, read_dividends, weekday_gaps,
+)
 from .ledger import build_ledger
 from .strategy import hits, hold_at_close, plan_for_next_close, volume_ratio
 
@@ -52,8 +55,20 @@ def main() -> None:
         log = pd.concat([log, pd.DataFrame([decision])], ignore_index=True)
         log.to_csv(decision_file, index=False)
 
-    # 2. Rebuild the paper account from the first day.
-    ledger = build_ledger(close, hold, cfg)
+    # 2. Cash dividends. This comes after the decision so that a failure here cannot hold the decision back.
+    dividend_file = DATA / f"dividends_{cfg.stock_no}.csv"
+    dividends = read_dividends(dividend_file)
+    if not args.offline:
+        try:
+            dividends = merge_dividends_into_file(fetch_dividend_notices(cfg.stock_no), dividend_file)
+        except Exception as exc:             # the notice stays in the table for weeks; the next run picks it up
+            print(f"WARNING: could not update dividends ({exc!r}); using the stored file")
+    unknown = dividends_without_amount(dividends, as_of)
+    if unknown:
+        print("WARNING: ex-dividend dates with no amount, not booked in the ledger:", ", ".join(unknown))
+
+    # 3. Rebuild the paper account from the first day.
+    ledger = build_ledger(close, hold, cfg, dividends)
     ledger.to_csv(DATA / "ledger.csv", index=False)
 
     print(f"data through {decision['as_of']}: close {decision['close']}, volume ratio {decision['volume_ratio']}, hit {decision['hit']}")
