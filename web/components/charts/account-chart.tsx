@@ -1,4 +1,8 @@
-import { type ChartSeries, TimeChart } from "@/components/charts/time-chart";
+import {
+  type ChartMarker,
+  type ChartSeries,
+  TimeChart,
+} from "@/components/charts/time-chart";
 import { drawdowns } from "@/lib/metrics";
 import type { LedgerRow } from "@/lib/types";
 
@@ -14,21 +18,30 @@ export function AccountChart({ ledger }: { ledger: LedgerRow[] }) {
       color: "strategy",
       style: "money",
       data: ledger.map((row) => ({ time: row.date, value: row.equity })),
-      markers: ledger.flatMap((row) =>
-        row.action === null
-          ? []
-          : [
+      markers: ledger.flatMap((row): ChartMarker[] => {
+        if (row.action !== null) {
+          return [
+            {
+              time: row.date,
+              text: row.action === "BUY" ? "買" : "賣",
+              color: "signal" as const,
+              side:
+                row.action === "BUY" ? ("below" as const) : ("above" as const),
+            },
+          ];
+        }
+        // A day cannot show two markers, and a trade matters more than a dividend.
+        return row.dividend > 0
+          ? [
               {
                 time: row.date,
-                text: row.action === "BUY" ? "買" : "賣",
-                color: "signal" as const,
-                side:
-                  row.action === "BUY"
-                    ? ("below" as const)
-                    : ("above" as const),
+                text: "息",
+                color: "benchmark" as const,
+                side: "below" as const,
               },
-            ],
-      ),
+            ]
+          : [];
+      }),
     },
     {
       name: "一直持有",

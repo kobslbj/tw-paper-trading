@@ -64,6 +64,8 @@ export type AccountSummary = {
   maxDrawdown: number;
   shares: number;
   cash: number;
+  /** Cash dividends received so far, in NT$. Already part of `cash` and `equity`. */
+  dividends: number;
 };
 
 /** Returns null while the ledger has no rows. */
@@ -90,6 +92,7 @@ export function summarize(
     maxDrawdown: Math.min(...drawdowns(ledger.map((row) => row.equity))),
     shares: last.shares,
     cash: last.cash,
+    dividends: ledger.reduce((total, row) => total + row.dividend, 0),
   };
 }
 

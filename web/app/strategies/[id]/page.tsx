@@ -124,6 +124,10 @@ export default async function StrategyPage({ params }: Props) {
                 <Row label="持有股數" value={formatWhole(summary.shares)} />
                 <Row label="現金" value={formatMoney(summary.cash)} />
                 <Row
+                  label="累計收到的股利"
+                  value={formatMoney(summary.dividends)}
+                />
+                <Row
                   label="一直持有的資產"
                   value={formatMoney(summary.buyAndHoldEquity)}
                 />

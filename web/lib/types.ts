@@ -26,6 +26,8 @@ export type LedgerRow = {
   close: number;
   action: "BUY" | "SELL" | null;
   cost: number;
+  /** Cash dividend received that day, in NT$. 0 on most days. */
+  dividend: number;
   shares: number;
   cash: number;
   equity: number;

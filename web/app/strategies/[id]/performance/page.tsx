@@ -316,6 +316,11 @@ export default async function PerformancePage({ params }: Props) {
               label="佔起始資金"
               value={unsigned(risk.totalCosts / initialCash, 2)}
             />
+            <MetricRow
+              label="收到的股利"
+              explain={GLOSSARY.dividends}
+              value={formatMoney(summary.dividends)}
+            />
             <MetricRow label="買賣次數" value={formatWhole(summary.trades)} />
             <MetricRow
               label="持有天數比例"

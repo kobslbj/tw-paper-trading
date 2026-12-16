@@ -55,6 +55,9 @@ function reader(file: string, row: RawRow) {
   return {
     text,
     number,
+    /** For a column that older files do not have. */
+    numberOr: (column: string, fallback: number): number =>
+      row.cells[column] === undefined ? fallback : number(column),
     numberOrNull: (column: string): number | null =>
       text(column) === "" ? null : number(column),
     date: (column: string): IsoDate => {
@@ -118,6 +121,7 @@ export function parseLedger(text: string, file = "ledger.csv"): LedgerRow[] {
       close: cell.number("close"),
       action: cell.action("action"),
       cost: cell.number("cost"),
+      dividend: cell.numberOr("dividend", 0),
       shares: cell.number("shares"),
       cash: cell.number("cash"),
       equity: cell.number("equity"),

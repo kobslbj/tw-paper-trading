@@ -20,6 +20,7 @@ const ledgerRow = (n: number, row: Partial<LedgerRow>): LedgerRow => ({
   close: 100,
   action: null,
   cost: 0,
+  dividend: 0,
   shares: 0,
   cash: 0,
   equity: 0,

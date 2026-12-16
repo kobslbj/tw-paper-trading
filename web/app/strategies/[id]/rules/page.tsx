@@ -119,6 +119,7 @@ export default async function RulesPage({ params }: Props) {
               <N>{RULE.minFee}</N> 元），賣出另收{" "}
               <N>{percent(RULE.sellTaxRate, 1)}</N> 證交稅。
             </li>
+            <li>持有的股數在除息日收到現金股利，所以報酬是含息的。</li>
             <li>同時記錄「第一天買進後一直持有」的結果，作為比較基準。</li>
           </ul>
         </Body>
@@ -127,7 +128,9 @@ export default async function RulesPage({ params }: Props) {
       <Panel title="已知的簡化" className="lg:col-span-2">
         <Body>
           <ul className="list-disc space-y-1.5 pl-5">
-            <li>沒有計入現金股利。持有期間遇到除息，帳面資產會被低估。</li>
+            <li>
+              現金股利在除息日當天算進帳戶，實際上要幾週後才會發放。沒有扣股利的二代健保補充保費。
+            </li>
             <li>假設一定能成交在收盤價。實際下單會有價差，也可能買不到。</li>
             <li>資金沒有利息。</li>
             <li>

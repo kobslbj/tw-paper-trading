@@ -100,6 +100,7 @@ describe("parseLedger", () => {
         close: 89.65,
         action: "BUY",
         cost: 142,
+        dividend: 0,
         shares: 1113,
         cash: 77.55,
         equity: 99858,
@@ -110,12 +111,20 @@ describe("parseLedger", () => {
         close: 89.93,
         action: null,
         cost: 0,
+        dividend: 0,
         shares: 1113,
         cash: 77.55,
         equity: 100169.64,
         buyAndHoldEquity: 100169.64,
       },
     ]);
+  });
+
+  it("reads a file written before the dividend column existed", () => {
+    const [row] = parseLedger(
+      "date,close,action,cost,shares,cash,equity,buy_and_hold_equity\n2026-04-13,89.65,,0,0,1,1,1\n",
+    );
+    expect(row?.dividend).toBe(0);
   });
 
   it("rejects an action other than BUY or SELL", () => {

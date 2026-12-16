@@ -13,6 +13,7 @@ import {
 import { formatPrice, formatRatio, formatWhole } from "@/lib/format";
 import { loadData } from "@/lib/load";
 import { findStrategy } from "@/lib/strategies";
+import { wasRecordedLate } from "@/lib/timing";
 
 export const metadata: Metadata = { title: "決定紀錄" };
 
@@ -24,14 +25,24 @@ export const instant = false;
 export default async function DecisionsPage({ params }: Props) {
   const strategy = findStrategy((await params).id);
   if (strategy === undefined) notFound();
-  const { decisions } = loadData(strategy);
+  const { decisions, prices } = loadData(strategy);
+  const tradingDays = prices.map((row) => row.date);
+  const late = new Set(
+    decisions
+      .filter((row) => wasRecordedLate(row, tradingDays))
+      .map((row) => row.asOf),
+  );
   const newestFirst = [...decisions].reverse();
 
   return (
     <>
       <Panel
         title="決定紀錄"
-        aside={<span className="num">{decisions.length} 筆，最新的在上面</span>}
+        aside={
+          <span className="num">
+            {decisions.length} 筆，{late.size} 筆在收盤後才寫
+          </span>
+        }
       >
         {newestFirst.length === 0 ? (
           <EmptyState title="還沒有決定紀錄">
@@ -56,6 +67,11 @@ export default async function DecisionsPage({ params }: Props) {
                   <TableCell>{row.asOf}</TableCell>
                   <TableCell className="text-muted-foreground">
                     {row.recordedAt.replace("T", " ").slice(0, 16)}
+                    {late.has(row.asOf) && (
+                      <Badge className="ml-2 border-down/40 bg-down/15 font-sans text-down">
+                        收盤後才寫
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {formatPrice(row.close)}
@@ -95,8 +111,8 @@ export default async function DecisionsPage({ params }: Props) {
         )}
       </Panel>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        每一列都是在結果發生之前寫下、並提交到 git
-        的。檔案只會新增，不會修改，所以提交紀錄可以證明決定沒有事後更動。時間是台北時間。
+        每一列應該在下一個收盤（13:30）之前寫下並提交到
+        git。檔案只會新增，不會修改。標了「收盤後才寫」的那幾列是排程延遲造成的：寫下的時候結果已經知道，所以不能當作事前的決定。時間是台北時間。
       </p>
     </>
   );
