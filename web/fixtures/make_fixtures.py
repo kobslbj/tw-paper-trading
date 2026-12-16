@@ -22,6 +22,8 @@ from paper_trader.strategy import hits, hold_at_close, plan_for_next_close, volu
 HERE = Path(__file__).resolve().parent
 CFG = replace(CONFIG, start_date="2026-04-13")
 SPIKE_DAYS = [45, 46, 83, 118]      # row numbers with about three times the usual volume
+# One made-up cash dividend, on a day the demo account is holding shares.
+DIVIDENDS = pd.DataFrame({"ex_date": [pd.Timestamp("2026-07-21")], "cash_per_share": [0.6]})
 
 
 def made_up_prices(n_days: int) -> pd.DataFrame:
@@ -33,6 +35,8 @@ def made_up_prices(n_days: int) -> pd.DataFrame:
         if i < n_days:
             volume[i] *= 3.2
             close[i:] = np.round(close[i:] * 0.97, 2)
+    for ex_date, amount in DIVIDENDS.itertuples(index=False):
+        close[days >= ex_date] = np.round(close[days >= ex_date] - amount, 2)   # the price drops by the dividend
     return pd.DataFrame({"date": days, "volume": volume, "close": close})
 
 
@@ -62,7 +66,7 @@ def write(folder: str, n_days: int) -> None:
         })
     pd.DataFrame(decisions).to_csv(out / "decisions.csv", index=False)
 
-    build_ledger(close, hold_at_close(hit, CFG.days_out), CFG).to_csv(out / "ledger.csv", index=False)
+    build_ledger(close, hold_at_close(hit, CFG.days_out), CFG, DIVIDENDS).to_csv(out / "ledger.csv", index=False)
     print(f"{folder}: {len(prices)} price rows, {len(decisions)} decisions")
 
 

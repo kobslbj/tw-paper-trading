@@ -11,7 +11,19 @@ import pandas as pd
 from .config import KNOWN_SPLITS
 
 URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
+DIVIDEND_URL = "https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL"
 COLUMNS = ["date", "volume", "close"]
+DIVIDEND_COLUMNS = ["ex_date", "cash_per_share"]
+
+
+def _get_json(url: str):
+    req = urllib.request.Request(url, headers={"User-Agent": "paper-trading-script"})
+    return json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
+
+
+def _roc_date(roc: str) -> pd.Timestamp:
+    """The exchange writes dates in the ROC calendar, e.g. 1151204 for 2026-12-04."""
+    return pd.Timestamp(int(roc[:-4]) + 1911, int(roc[-4:-2]), int(roc[-2:]))
 
 
 def fetch_latest(stock: str, retries: int = 4) -> pd.DataFrame:
@@ -23,12 +35,9 @@ def fetch_latest(stock: str, retries: int = 4) -> pd.DataFrame:
     last = None
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(URL, headers={"User-Agent": "paper-trading-script"})
-            rows = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8"))
-            for r in rows:
+            for r in _get_json(URL):
                 if r["Code"] == stock:
-                    roc = r["Date"]                  # ROC calendar, e.g. 1151204
-                    day = pd.Timestamp(int(roc[:-4]) + 1911, int(roc[-4:-2]), int(roc[-2:]))
+                    day = _roc_date(r["Date"])
                     close = pd.to_numeric(r["ClosingPrice"], errors="coerce")
                     return pd.DataFrame([(day, float(r["TradeVolume"]), close)], columns=COLUMNS)
             last = f"{stock} not in the response"
@@ -69,3 +78,46 @@ def comparable_volume(prices: pd.DataFrame, stock: str) -> pd.Series:
     if suspicious:
         raise RuntimeError(f"Close fell more than 40% on {suspicious}; unrecorded split? Add it to KNOWN_SPLITS.")
     return vol
+
+
+def parse_dividend_notices(rows: list[dict], stock: str) -> pd.DataFrame:
+    """This stock's rows of the exchange's ex-dividend notice table, as (ex_date, cash_per_share).
+
+    The amount is empty until the fund announces it, so it can be NaN here.
+    A stock dividend or rights issue is not something the ledger can book.
+    """
+    out = []
+    for r in rows:
+        if r["Code"] != stock:
+            continue
+        if r["Exdividend"] != "息":
+            raise RuntimeError(f"{stock} has a notice of type {r['Exdividend']!r} on {r['Date']}; only cash dividends are handled.")
+        out.append((_roc_date(r["Date"]), pd.to_numeric(r["CashDividend"], errors="coerce")))
+    return pd.DataFrame(out, columns=DIVIDEND_COLUMNS)
+
+
+def fetch_dividend_notices(stock: str) -> pd.DataFrame:
+    """Upcoming ex-dividend dates. The table covers about three weeks ahead, so a missed day loses nothing."""
+    return parse_dividend_notices(_get_json(DIVIDEND_URL), stock)
+
+
+def read_dividends(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        return pd.DataFrame({"ex_date": pd.Series(dtype="datetime64[ns]"), "cash_per_share": pd.Series(dtype=float)})
+    return pd.read_csv(path, parse_dates=["ex_date"])
+
+
+def merge_dividends_into_file(new: pd.DataFrame, path: Path) -> pd.DataFrame:
+    """Add notices to the stored dividend file. A later notice replaces an earlier one unless its amount is empty."""
+    both = pd.concat([read_dividends(path), new], ignore_index=True)
+    both["cash_per_share"] = both.groupby("ex_date")["cash_per_share"].transform("last")   # last() skips NaN
+    out = both.drop_duplicates("ex_date", keep="last").sort_values("ex_date").reset_index(drop=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(path, index=False)
+    return out
+
+
+def dividends_without_amount(dividends: pd.DataFrame, through: pd.Timestamp) -> list[str]:
+    """Ex-dates that have passed while the amount is still unknown. The ledger cannot book these."""
+    late = dividends[(dividends["ex_date"] <= through) & dividends["cash_per_share"].isna()]
+    return [d.date().isoformat() for d in late["ex_date"]]
