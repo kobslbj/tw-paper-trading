@@ -1,7 +1,7 @@
 import { RULE } from "./rule";
 
 /**
- * One paper-traded strategy. The overview page lists each entry (see pipeline.ts),
+ * One paper-traded strategy. The overview page draws a card for each entry,
  * and each entry gets its own pages under /strategies/<id>.
  */
 export type Strategy = {

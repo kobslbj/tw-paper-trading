@@ -3,11 +3,21 @@ import Link from "next/link";
 import { TONE_CLASS } from "@/components/stat";
 import { Badge } from "@/components/ui/badge";
 import { formatPercent, formatWhole, type Tone, toneOf } from "@/lib/format";
-import { loadPipeline, type Stage, stageLabel } from "@/lib/pipeline";
+import { loadData } from "@/lib/load";
+import { summarize } from "@/lib/metrics";
+import { STRATEGIES } from "@/lib/strategies";
 import { cn } from "@/lib/utils";
 
 export default function OverviewPage() {
-  const entries = loadPipeline();
+  const entries = STRATEGIES.map((strategy) => ({
+    ...strategy,
+    href: `/strategies/${strategy.id}`,
+    /** Annualized backtest return minus that of buying on the first day and holding. */
+    versusHold:
+      strategy.backtest.annualizedReturn -
+      strategy.backtest.holdAnnualizedReturn,
+    paper: summarize(loadData(strategy).ledger, strategy.rule.initialCash),
+  }));
   return (
     <>
       <div className="flex flex-col gap-2 pt-2">
@@ -28,8 +38,11 @@ export default function OverviewPage() {
             >
               <div className="flex flex-1 flex-col gap-3 p-5">
                 <div className="flex items-center justify-between gap-3">
-                  <Badge variant="outline" className={STAGE_CLASS[entry.stage]}>
-                    {stageLabel(entry.stage)}
+                  <Badge
+                    variant="outline"
+                    className="border-strategy/40 bg-strategy/15 text-strategy"
+                  >
+                    {entry.paper === null ? "尚未開始" : "模擬交易中"}
                   </Badge>
                   <ArrowRight
                     className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
@@ -46,17 +59,9 @@ export default function OverviewPage() {
               <div className="grid grid-cols-2 border-t">
                 <Figure
                   label="回測：比一直持有"
-                  value={
-                    entry.backtest === null
-                      ? null
-                      : formatPercent(entry.backtest.versusHold, 1)
-                  }
-                  tone={
-                    entry.backtest === null
-                      ? "flat"
-                      : toneOf(entry.backtest.versusHold)
-                  }
-                  note={entry.backtest === null ? "數字有誤，待重算" : "年化"}
+                  value={formatPercent(entry.versusHold, 1)}
+                  tone={toneOf(entry.versusHold)}
+                  note="年化"
                 />
                 <Figure
                   className="border-l"
@@ -115,10 +120,3 @@ function Figure({
     </div>
   );
 }
-
-const STAGE_CLASS: Record<Stage, string> = {
-  paper: "border-strategy/40 bg-strategy/15 text-strategy",
-  passed: "border-foreground/30 text-foreground",
-  failed: "text-muted-foreground",
-  unjudged: "text-muted-foreground",
-};
