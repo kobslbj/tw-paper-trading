@@ -19,60 +19,65 @@ export default function OverviewPage() {
         </p>
       </div>
 
-      <ul className="overflow-hidden rounded-2xl border bg-card">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {entries.map((entry) => (
-          <li key={entry.id} className="border-b last:border-b-0">
+          <li key={entry.id}>
             <Link
               href={entry.href}
-              className="grid grid-cols-2 items-center gap-x-8 gap-y-3 px-4 py-4 transition-colors hover:bg-foreground/5 md:grid-cols-[minmax(0,1fr)_9rem_9rem_1.25rem]"
+              className="group flex h-full flex-col rounded-2xl border bg-card transition-colors hover:border-foreground/30"
             >
-              <div className="col-span-2 flex min-w-0 flex-col gap-1.5 md:col-span-1">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="font-medium">{entry.name}</h2>
+              <div className="flex flex-1 flex-col gap-3 p-5">
+                <div className="flex items-center justify-between gap-3">
                   <Badge variant="outline" className={STAGE_CLASS[entry.stage]}>
                     {stageLabel(entry.stage)}
                   </Badge>
+                  <ArrowRight
+                    className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                    aria-hidden
+                  />
                 </div>
+                <h2 className="text-xl leading-tight font-medium tracking-tight">
+                  {entry.name}
+                </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {entry.summary}
                 </p>
               </div>
-              <Figure
-                label="回測：比一直持有"
-                value={
-                  entry.backtest === null
-                    ? null
-                    : formatPercent(entry.backtest.versusHold, 1)
-                }
-                tone={
-                  entry.backtest === null
-                    ? "flat"
-                    : toneOf(entry.backtest.versusHold)
-                }
-                note={entry.backtest === null ? "數字有誤，待重算" : "年化"}
-              />
-              <Figure
-                label="模擬交易"
-                value={
-                  entry.paper === null
-                    ? null
-                    : formatPercent(entry.paper.totalReturn)
-                }
-                tone={
-                  entry.paper === null
-                    ? "flat"
-                    : toneOf(entry.paper.totalReturn)
-                }
-                note={
-                  entry.paper === null
-                    ? "還沒開始"
-                    : `${formatWhole(entry.paper.days)} 個交易日`
-                }
-              />
-              <ArrowRight
-                className="hidden size-4 text-muted-foreground md:block"
-                aria-hidden
-              />
+              <div className="grid grid-cols-2 border-t">
+                <Figure
+                  label="回測：比一直持有"
+                  value={
+                    entry.backtest === null
+                      ? null
+                      : formatPercent(entry.backtest.versusHold, 1)
+                  }
+                  tone={
+                    entry.backtest === null
+                      ? "flat"
+                      : toneOf(entry.backtest.versusHold)
+                  }
+                  note={entry.backtest === null ? "數字有誤，待重算" : "年化"}
+                />
+                <Figure
+                  className="border-l"
+                  label="模擬交易"
+                  value={
+                    entry.paper === null
+                      ? null
+                      : formatPercent(entry.paper.totalReturn)
+                  }
+                  tone={
+                    entry.paper === null
+                      ? "flat"
+                      : toneOf(entry.paper.totalReturn)
+                  }
+                  note={
+                    entry.paper === null
+                      ? "還沒開始"
+                      : `${formatWhole(entry.paper.days)} 個交易日`
+                  }
+                />
+              </div>
             </Link>
           </li>
         ))}
@@ -87,18 +92,20 @@ function Figure({
   value,
   tone,
   note,
+  className,
 }: {
+  className?: string;
   label: string;
   value: string | null;
   tone: Tone;
   note: string;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 md:text-right">
+    <div className={cn("flex flex-col gap-1 px-5 py-4", className)}>
       <span className="text-xs text-muted-foreground">{label}</span>
       <span
         className={cn(
-          "num text-lg leading-tight font-medium",
+          "num text-2xl leading-tight font-medium tracking-tight",
           value === null ? "text-muted-foreground" : TONE_CLASS[tone],
         )}
       >
