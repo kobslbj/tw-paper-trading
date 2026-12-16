@@ -87,8 +87,6 @@ export type MomentumHolding = {
 
 export type MomentumBacktest = {
   summary: MomentumSummary;
-  /** Trading days of prices the daily job has stored so far. The rule needs `config.lookback` of them. */
-  daysCollected: number;
   equity: MomentumEquityRow[];
   holdings: MomentumHolding[];
 };
@@ -105,18 +103,8 @@ export function loadMomentumBacktest(): MomentumBacktest {
   const summary = read("summary.json");
   const equity = read("equity.csv");
   const holdings = read("holdings.csv");
-  const prices = path.resolve(
-    /* turbopackIgnore: true */ path.join("..", "data", MOMENTUM_ID),
-    "prices.csv",
-  );
-  const days = new Set(
-    parseCsv(readFileSync(prices, "utf8"), prices).map(
-      ({ cells: row }) => row.date,
-    ),
-  );
   return {
     summary: JSON.parse(summary.text) as MomentumSummary,
-    daysCollected: days.size,
     equity: parseCsv(equity.text, equity.file).map(({ cells: row }) => ({
       date: row.date,
       strategy: Number(row.strategy),

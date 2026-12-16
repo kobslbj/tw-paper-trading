@@ -6,8 +6,7 @@ import {
   MOMENTUM_ID,
   MOMENTUM_NAME,
 } from "./momentum-backtest";
-import { STRATEGIES, type Strategy } from "./strategies";
-import type { LedgerRow } from "./types";
+import { STRATEGIES } from "./strategies";
 
 /**
  * How far a strategy has got. Every strategy on the site is at exactly one
@@ -20,35 +19,14 @@ import type { LedgerRow } from "./types";
  */
 export type Stage = "paper" | "passed" | "failed" | "unjudged";
 
-export const STAGES: readonly {
-  stage: Stage;
-  label: string;
-  meaning: string;
-}[] = [
-  {
-    stage: "unjudged",
-    label: "只有回測",
-    meaning: "跑過回測，但事前沒有訂失敗條件",
-  },
-  {
-    stage: "failed",
-    label: "回測未通過",
-    meaning: "沒達到事前訂的條件，結果留著",
-  },
-  {
-    stage: "passed",
-    label: "回測通過",
-    meaning: "達到事前訂的條件，等待模擬交易",
-  },
-  {
-    stage: "paper",
-    label: "模擬交易中",
-    meaning: "每天收盤前寫下決定，公開紀錄",
-  },
-];
+const STAGE_LABEL: Record<Stage, string> = {
+  paper: "模擬交易中",
+  passed: "回測通過",
+  failed: "回測未通過",
+  unjudged: "只有回測",
+};
 
-export const stageLabel = (stage: Stage) =>
-  STAGES.find((entry) => entry.stage === stage)?.label ?? stage;
+export const stageLabel = (stage: Stage) => STAGE_LABEL[stage];
 
 export type PipelineEntry = {
   id: string;
@@ -56,6 +34,7 @@ export type PipelineEntry = {
   summary: string;
   href: string;
   stage: Stage;
+  /** Null when the numbers are known to be wrong and are waiting to be worked out again. */
   backtest: {
     period: string;
     annualizedReturn: number;
@@ -63,11 +42,9 @@ export type PipelineEntry = {
     maxDrawdown: number;
     /** Annualized return minus that of buying the same stocks and holding them. Negative means the rule lost to doing nothing. */
     versusHold: number;
-  };
+  } | null;
   /** The paper account so far. Null before its first day, and for a strategy that is not paper traded. */
   paper: AccountSummary | null;
-  /** Only for a paper-traded strategy: what its card on the overview needs. */
-  account: { strategy: Strategy; ledger: LedgerRow[] } | null;
 };
 
 const years = (from: string, to: string) =>
@@ -93,7 +70,6 @@ export function loadPipeline(): PipelineEntry[] {
           strategy.backtest.holdAnnualizedReturn,
       },
       paper: summarize(ledger, strategy.rule.initialCash),
-      account: { strategy, ledger },
     };
   });
 
@@ -114,7 +90,6 @@ export function loadPipeline(): PipelineEntry[] {
         rule.annualized_return - momentum.runs.universe_hold.annualized_return,
     },
     paper: null,
-    account: null,
   };
 
   const others: PipelineEntry[] = BACKTESTS.map((ref) => {
@@ -125,17 +100,11 @@ export function loadPipeline(): PipelineEntry[] {
       summary: `${summary.rule.buy}時買進，${summary.rule.sell}時賣出，最多同時持有 ${summary.simulation.maxPositions} 檔。`,
       href: `/backtests/${ref.id}`,
       stage: "unjudged",
-      backtest: {
-        period: years(summary.period.from, summary.period.to),
-        annualizedReturn: summary.strategy.annualizedReturn,
-        sharpe: summary.strategy.sharpe,
-        maxDrawdown: summary.strategy.maxDrawdown,
-        versusHold:
-          summary.strategy.annualizedReturn -
-          summary.universeHold.annualizedReturn,
-      },
+      // Its adjusted prices miss six capital reductions, so its returns and
+      // the buy-and-hold it is compared with are both wrong. Show no number
+      // until the backtest is run again.
+      backtest: null,
       paper: null,
-      account: null,
     };
   });
 

@@ -2,12 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseDecisions, parsePrices } from "./csv";
-import {
-  drawdowns,
-  summarize,
-  summarizePortfolio,
-  volumeSignals,
-} from "./metrics";
+import { drawdowns, summarize, volumeSignals } from "./metrics";
 import type { IsoDate, LedgerRow, PriceRow } from "./types";
 
 const day = (n: number) => `2026-01-${String(n).padStart(2, "0")}` as IsoDate;
@@ -149,50 +144,5 @@ describe("summarize", () => {
     expect(summary?.buyAndHoldReturn).toBeCloseTo(0.2, 10);
     expect(summary?.gapInReturn).toBeCloseTo(-0.21, 10);
     expect(summary?.maxDrawdown).toBeCloseTo(-0.1, 10);
-  });
-});
-
-describe("summarizePortfolio", () => {
-  const started = (n: number, equity: number, buyAndHoldEquity: number) =>
-    summarize(
-      [ledgerRow(n, { action: "BUY", shares: 10, equity, buyAndHoldEquity })],
-      100_000,
-    );
-
-  it("counts a strategy that has not started as its starting cash", () => {
-    const portfolio = summarizePortfolio([
-      { initialCash: 100_000, summary: started(3, 110_000, 104_000) },
-      { initialCash: 50_000, summary: null },
-    ]);
-    expect(portfolio).toMatchObject({
-      strategies: 2,
-      started: 1,
-      initialCash: 150_000,
-      equity: 160_000,
-      gap: 6_000,
-      trades: 1,
-      asOf: day(3),
-    });
-    expect(portfolio.totalReturn).toBeCloseTo(10_000 / 150_000, 10);
-  });
-
-  it("takes the latest date and adds the gaps of every started strategy", () => {
-    const portfolio = summarizePortfolio([
-      { initialCash: 100_000, summary: started(2, 90_000, 95_000) },
-      { initialCash: 100_000, summary: started(5, 103_000, 101_000) },
-    ]);
-    expect(portfolio).toMatchObject({ gap: -3_000, trades: 2, asOf: day(5) });
-  });
-
-  it("is flat when nothing has started", () => {
-    expect(
-      summarizePortfolio([{ initialCash: 100_000, summary: null }]),
-    ).toMatchObject({
-      started: 0,
-      equity: 100_000,
-      totalReturn: 0,
-      asOf: null,
-    });
-    expect(summarizePortfolio([]).totalReturn).toBe(0);
   });
 });

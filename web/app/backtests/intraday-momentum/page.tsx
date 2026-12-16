@@ -47,7 +47,7 @@ const PERIOD_LABEL: Record<string, string> = {
 };
 
 export default function MomentumBacktestPage() {
-  const { summary, equity, holdings, daysCollected } = loadMomentumBacktest();
+  const { summary, equity, holdings } = loadMomentumBacktest();
   const { config, runs, failures } = summary;
   const rule = runs.strategy;
   const hold = runs.universe_hold;
@@ -357,19 +357,12 @@ export default function MomentumBacktestPage() {
         </ul>
       </Panel>
 
-      <Panel
-        title="模擬交易"
-        aside={
-          <span className="num">
-            已存 {daysCollected} / {config.lookback} 個交易日
-          </span>
-        }
-      >
+      <Panel title="模擬交易" aside="從 2026-12-31 這個季末開始">
         <p className="px-4 py-4 text-sm leading-relaxed">
-          每日執行從 2026-12-16 起把 {summary.universe.stocks}{" "}
-          檔的開盤價和收盤價存下來，來源是證交所和櫃買中心的開放資料。規則需要{" "}
-          {config.lookback}{" "}
-          個交易日才有訊號，所以存滿之後的第一個季末才會寫下第一批要持有的股票。在那之前這個策略沒有模擬交易的紀錄。
+          第一批要持有的 {config.holdings} 檔會在 2026-12-31
+          之後的第一個交易日寫下並提交到
+          git，在下一個交易日收盤成交。歷史股價不在這個 repo
+          裡，所以訊號是在作者的電腦上算的：別人看得到選了哪些股票、什麼時候寫下，但無法重算訊號。在收盤之後才寫下的決定會標成晚寫，不算數。
         </p>
       </Panel>
 

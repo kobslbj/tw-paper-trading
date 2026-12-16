@@ -148,6 +148,12 @@ export default async function BacktestPage({ params }: Props) {
         </p>
       </div>
 
+      <p className="rounded-2xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm leading-relaxed text-signal">
+        這一頁的報酬數字有誤，等待重算。回測用的還原價漏了 6 筆減資（例如長榮
+        2022-09-19 被算成單日
+        +109%），所以規則和「同一批公司一直持有」的報酬都不對。
+      </p>
+
       <StatRow>
         <Stat
           label="年化報酬"
